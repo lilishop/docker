@@ -11,7 +11,7 @@
  Target Server Version : 80300
  File Encoding         : 65001
 
- Date: 20/11/2026 16:05:53
+ Date: 23/11/2026 10:51:51
 */
 
 SET NAMES utf8mb4;
@@ -618,6 +618,7 @@ CREATE TABLE `li_bill`  (
 -- ----------------------------
 -- Records of li_bill
 -- ----------------------------
+INSERT INTO `li_bill` VALUES (2124623959708848130, '2026-11-23 06:00:00.262000', '北京宏业汇成科技有限公司', '20101001', '2582222', '支行', 0.00, 'OUT', 0.00, 0.00, 0.00, 0.00, NULL, 0.00, 0.00, 1376433565247471616, '家家乐', 0.00, 0.00, 'B2124623959694618624', '2026-11-23 06:00:00.231000', '2026-11-11 06:00:00.025000', 0.00, 0.00, 0.00, 0.00, 0.00, 0.00);
 
 -- ----------------------------
 -- Table structure for li_brand
@@ -5317,12 +5318,61 @@ CREATE TABLE `li_lottery_activity`  (
   `published` bit(1) NOT NULL DEFAULT b'0' COMMENT '首次发布后冻结规则',
   `start_time` datetime(3) NOT NULL COMMENT '北京时间含开始',
   `end_time` datetime(3) NOT NULL COMMENT '北京时间不含结束',
+  `participation_mode` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'FREE' COMMENT 'FREE免费 POINTS积分 MIXED先免费后积分',
+  `free_daily_limit` int NOT NULL DEFAULT 0 COMMENT '混合模式北京时间每日免费额度，其他模式为0',
+  `cost_points` bigint NOT NULL DEFAULT 0 COMMENT '每次积分抽奖消耗的整数积分，免费为0',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_lottery_active`(`enabled` ASC, `start_time` ASC, `end_time` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '平台免费抽奖活动' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of li_lottery_activity
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for li_lottery_claim
+-- ----------------------------
+DROP TABLE IF EXISTS `li_lottery_claim`;
+CREATE TABLE `li_lottery_claim`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '与li_lottery_record.id一致',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `create_time` datetime(3) NULL DEFAULT NULL,
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `update_time` datetime(3) NULL DEFAULT NULL,
+  `delete_flag` bit(1) NOT NULL DEFAULT b'0',
+  `member_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '中奖li_member.id',
+  `activity_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `prize_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `goods_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `sku_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `store_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `goods_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `goods_specs` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `goods_image` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'PENDING_ADDRESS PENDING_SHIPMENT SHIPPED COMPLETED EXPIRED',
+  `deadline` datetime(3) NOT NULL COMMENT '中奖后14乘24小时，Asia/Shanghai，不含此时刻；仅限制填地址',
+  `notice_sent` bit(1) NOT NULL DEFAULT b'0',
+  `receiver_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `receiver_mobile` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `address_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `address_id_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `address_detail` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `address_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `claimed_at` datetime(3) NULL DEFAULT NULL,
+  `logistics_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `logistics_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `logistics_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `logistics_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `shipped_at` datetime(3) NULL DEFAULT NULL,
+  `received_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_lottery_claim_member`(`member_id` ASC, `create_time` ASC) USING BTREE,
+  INDEX `idx_lottery_claim_expire`(`status` ASC, `deadline` ASC) USING BTREE,
+  INDEX `idx_lottery_claim_notice`(`status` ASC, `notice_sent` ASC, `create_time` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '抽奖商品领奖及包邮发货，不生成销售收入' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of li_lottery_claim
 -- ----------------------------
 
 -- ----------------------------
@@ -5345,6 +5395,10 @@ CREATE TABLE `li_lottery_prize`  (
   `points` bigint NOT NULL DEFAULT 0 COMMENT '每份整数积分，非积分奖为0',
   `coupon_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT 'li_coupon.id，仅平台活动券',
   `sort_order` int NOT NULL COMMENT '展示顺序0起',
+  `sku_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '商品规格ID，仅GOODS填写',
+  `goods_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '配置时商品名快照',
+  `goods_specs` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '配置时规格快照',
+  `goods_image` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '配置时商品缩略图快照',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_lottery_pool`(`activity_id` ASC, `delete_flag` ASC, `sort_order` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '发布后固定的抽奖奖池，耗尽概率落未中奖' ROW_FORMAT = Dynamic;
@@ -5374,6 +5428,7 @@ CREATE TABLE `li_lottery_record`  (
   `prize_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'POINTS COUPON THANKS',
   `points` bigint NOT NULL DEFAULT 0 COMMENT '实际发放整数积分',
   `member_coupon_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT 'li_member_coupon.id保存券规则有效期快照',
+  `consumed_points` bigint NOT NULL DEFAULT 0 COMMENT '实际消耗整数积分，免费为0',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_lottery_request`(`member_id` ASC, `request_id` ASC) USING BTREE,
   INDEX `idx_lottery_daily`(`member_id` ASC, `activity_id` ASC, `draw_day` ASC) USING BTREE,
@@ -5775,44 +5830,46 @@ CREATE TABLE `li_member_message`  (
   `status` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '状态',
   `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '消息标题',
   `message_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `business_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '业务跳转类型，LOTTERY_CLAIM抽奖领奖',
+  `business_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '业务记录ID，抽奖时为li_lottery_claim.id',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '客户消息' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of li_member_message
 -- ----------------------------
-INSERT INTO `li_member_message` VALUES (2076569898661359617, 'SYSTEM', '2026-07-13 15:30:19', b'0', NULL, NULL, '订单 三星Galaxy S21 Ultra 已经提交成功，请及时付款哦～', '1376364798236688384', NULL, 'UN_READY', '订单提交成功通知', NULL);
-INSERT INTO `li_member_message` VALUES (2076570287972462594, 'SYSTEM', '2026-07-13 15:31:52', b'0', NULL, NULL, '订单三星Galaxy S21 Ultra 支付成功，我们将尽快为您安排发货哦~', '1376364798236688384', NULL, 'UN_READY', '订单支付成功通知', NULL);
-INSERT INTO `li_member_message` VALUES (2076572265830068225, 'SYSTEM', '2026-07-13 15:39:44', b'0', NULL, NULL, '订单 三星Galaxy S21 Ultra 已经提交成功，请及时付款哦～', '1376364798236688384', NULL, 'UN_READY', '订单提交成功通知', NULL);
-INSERT INTO `li_member_message` VALUES (2076572306045054977, 'SYSTEM', '2026-07-13 15:39:53', b'0', NULL, NULL, '订单三星Galaxy S21 Ultra 支付成功，我们将尽快为您安排发货哦~', '1376364798236688384', NULL, 'UN_READY', '订单支付成功通知', NULL);
-INSERT INTO `li_member_message` VALUES (2117907223122997250, 'SYSTEM', '2026-11-04 17:10:05', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '1376364798236688384', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2117907231670988802, 'SYSTEM', '2026-11-04 17:10:08', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2117907240399335425, 'SYSTEM', '2026-11-04 17:10:10', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2117964862670381058, 'SYSTEM', '2026-11-04 20:59:08', b'0', NULL, NULL, '您当前到账2积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2119970374974873601, 'SYSTEM', '2026-11-10 09:48:19', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120043809809784834, 'SYSTEM', '2026-11-10 14:40:07', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120044109186621441, 'SYSTEM', '2026-11-10 14:41:19', b'0', NULL, NULL, '订单华为笔记本MateBook 已发货，请注意物流进度哦~', '1376417684140326912', NULL, 'UN_READY', '订单发货通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120051344159694850, 'SYSTEM', '2026-11-10 15:10:04', b'0', NULL, NULL, '您的余额账户今日收入¥2221.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120051435767488514, 'SYSTEM', '2026-11-10 15:10:26', b'0', NULL, NULL, '您的余额账户今日收入¥12333.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120051467803582465, 'SYSTEM', '2026-11-10 15:10:33', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120691502152331266, 'SYSTEM', '2026-11-12 09:33:49', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥60.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2120691528802938882, 'SYSTEM', '2026-11-12 09:33:56', b'0', NULL, NULL, '您的余额账户今日收入¥60.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2121408341257949186, 'SYSTEM', '2026-11-14 09:02:17', b'0', NULL, NULL, '订单架构验收-电子卡券-20261114已完成，期待您分享商品评价与购物心得哦~', '1376417684140326912', NULL, 'UN_READY', '订单完成通知', NULL);
-INSERT INTO `li_member_message` VALUES (2121408362934112257, 'SYSTEM', '2026-11-14 09:02:22', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥0.01，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2121409572315533313, 'SYSTEM', '2026-11-14 09:07:11', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥0.01，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2121410646174797826, 'SYSTEM', '2026-11-14 09:11:27', b'0', NULL, NULL, '您的余额账户今日收入¥0.01，支出¥0.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122150239673159682, 'SYSTEM', '2026-11-16 10:10:19', b'0', NULL, NULL, '您当前到账10积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122655430948311042, 'SYSTEM', '2026-11-17 19:37:46', b'0', NULL, NULL, '您当前到账0积分，消费100 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122658051612364802, 'SYSTEM', '2026-11-17 19:48:11', b'0', NULL, NULL, '您当前到账0积分，消费100 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122668511325732865, 'SYSTEM', '2026-11-17 20:29:45', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122668519974387714, 'SYSTEM', '2026-11-17 20:29:47', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122668528677568514, 'SYSTEM', '2026-11-17 20:29:49', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122850438334803970, 'SYSTEM', '2026-11-18 08:32:40', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥3.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122890303009116161, 'SYSTEM', '2026-11-18 11:11:04', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥1585.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2122895639539535874, 'SYSTEM', '2026-11-18 11:32:17', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥793.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2123679191604649986, 'SYSTEM', '2026-11-20 15:25:50', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥23.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2123679764609490946, 'SYSTEM', '2026-11-20 15:28:07', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥18.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
-INSERT INTO `li_member_message` VALUES (2123681102948982785, 'SYSTEM', '2026-11-20 15:33:26', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥23.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL);
+INSERT INTO `li_member_message` VALUES (2076569898661359617, 'SYSTEM', '2026-07-13 15:30:19', b'0', NULL, NULL, '订单 三星Galaxy S21 Ultra 已经提交成功，请及时付款哦～', '1376364798236688384', NULL, 'UN_READY', '订单提交成功通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2076570287972462594, 'SYSTEM', '2026-07-13 15:31:52', b'0', NULL, NULL, '订单三星Galaxy S21 Ultra 支付成功，我们将尽快为您安排发货哦~', '1376364798236688384', NULL, 'UN_READY', '订单支付成功通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2076572265830068225, 'SYSTEM', '2026-07-13 15:39:44', b'0', NULL, NULL, '订单 三星Galaxy S21 Ultra 已经提交成功，请及时付款哦～', '1376364798236688384', NULL, 'UN_READY', '订单提交成功通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2076572306045054977, 'SYSTEM', '2026-07-13 15:39:53', b'0', NULL, NULL, '订单三星Galaxy S21 Ultra 支付成功，我们将尽快为您安排发货哦~', '1376364798236688384', NULL, 'UN_READY', '订单支付成功通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2117907223122997250, 'SYSTEM', '2026-11-04 17:10:05', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '1376364798236688384', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2117907231670988802, 'SYSTEM', '2026-11-04 17:10:08', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2117907240399335425, 'SYSTEM', '2026-11-04 17:10:10', b'0', NULL, NULL, '您当前到账50积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2117964862670381058, 'SYSTEM', '2026-11-04 20:59:08', b'0', NULL, NULL, '您当前到账2积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2119970374974873601, 'SYSTEM', '2026-11-10 09:48:19', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120043809809784834, 'SYSTEM', '2026-11-10 14:40:07', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120044109186621441, 'SYSTEM', '2026-11-10 14:41:19', b'0', NULL, NULL, '订单华为笔记本MateBook 已发货，请注意物流进度哦~', '1376417684140326912', NULL, 'UN_READY', '订单发货通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120051344159694850, 'SYSTEM', '2026-11-10 15:10:04', b'0', NULL, NULL, '您的余额账户今日收入¥2221.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120051435767488514, 'SYSTEM', '2026-11-10 15:10:26', b'0', NULL, NULL, '您的余额账户今日收入¥12333.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120051467803582465, 'SYSTEM', '2026-11-10 15:10:33', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥2999.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120691502152331266, 'SYSTEM', '2026-11-12 09:33:49', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥60.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2120691528802938882, 'SYSTEM', '2026-11-12 09:33:56', b'0', NULL, NULL, '您的余额账户今日收入¥60.00，支出¥0.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2121408341257949186, 'SYSTEM', '2026-11-14 09:02:17', b'0', NULL, NULL, '订单架构验收-电子卡券-20261114已完成，期待您分享商品评价与购物心得哦~', '1376417684140326912', NULL, 'UN_READY', '订单完成通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2121408362934112257, 'SYSTEM', '2026-11-14 09:02:22', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥0.01，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2121409572315533313, 'SYSTEM', '2026-11-14 09:07:11', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥0.01，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2121410646174797826, 'SYSTEM', '2026-11-14 09:11:27', b'0', NULL, NULL, '您的余额账户今日收入¥0.01，支出¥0.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122150239673159682, 'SYSTEM', '2026-11-16 10:10:19', b'0', NULL, NULL, '您当前到账10积分，消费0 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122655430948311042, 'SYSTEM', '2026-11-17 19:37:46', b'0', NULL, NULL, '您当前到账0积分，消费100 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122658051612364802, 'SYSTEM', '2026-11-17 19:48:11', b'0', NULL, NULL, '您当前到账0积分，消费100 积分，积分可以抵现金哦，真的很棒棒呢~', '1376417684140326912', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122668511325732865, 'SYSTEM', '2026-11-17 20:29:45', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122668519974387714, 'SYSTEM', '2026-11-17 20:29:47', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122668528677568514, 'SYSTEM', '2026-11-17 20:29:49', b'0', NULL, NULL, '您当前到账0积分，消费10 积分，积分可以抵现金哦，真的很棒棒呢~', '2117515140341202944', NULL, 'UN_READY', '积分变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122850438334803970, 'SYSTEM', '2026-11-18 08:32:40', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥3.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122890303009116161, 'SYSTEM', '2026-11-18 11:11:04', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥1585.00，如遇异常变动，请及时联系我们哦~', '1376417684140326912', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2122895639539535874, 'SYSTEM', '2026-11-18 11:32:17', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥793.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2123679191604649986, 'SYSTEM', '2026-11-20 15:25:50', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥23.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2123679764609490946, 'SYSTEM', '2026-11-20 15:28:07', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥18.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
+INSERT INTO `li_member_message` VALUES (2123681102948982785, 'SYSTEM', '2026-11-20 15:33:26', b'0', NULL, NULL, '您的余额账户今日收入¥0.00，支出¥23.00，如遇异常变动，请及时联系我们哦~', '2117515140341202944', NULL, 'UN_READY', '余额账户变更通知', NULL, NULL, NULL);
 
 -- ----------------------------
 -- Table structure for li_member_notice
@@ -6108,6 +6165,7 @@ INSERT INTO `li_member_statistics_data` VALUES (2120199806880731137, 1, '2026-11
 INSERT INTO `li_member_statistics_data` VALUES (2120924582586814465, 1, '2026-11-12 00:00:00.001000', 3, 0);
 INSERT INTO `li_member_statistics_data` VALUES (2122011746221322241, 2, '2026-11-15 00:00:00.001000', 3, 0);
 INSERT INTO `li_member_statistics_data` VALUES (2122736521860247554, 2, '2026-11-17 00:00:00.001000', 3, 0);
+INSERT INTO `li_member_statistics_data` VALUES (2124548461284741121, 0, '2026-11-22 00:00:00.001000', 3, 0);
 
 -- ----------------------------
 -- Table structure for li_member_wallet
@@ -30956,6 +31014,13 @@ CREATE TABLE `li_seckill`  (
 -- ----------------------------
 -- Records of li_seckill
 -- ----------------------------
+INSERT INTO `li_seckill` VALUES (2124533362398515202, 'SYSTEM', '2026-11-23 00:00:00.175000', b'0', NULL, NULL, '2026-11-24 23:59:59.999000', '2026-11-24 秒杀活动', '0', 'platform', '2026-11-24 00:00:00.000000', '2026-11-24 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533362474012673, 'SYSTEM', '2026-11-23 00:00:00.202000', b'0', NULL, NULL, '2026-11-25 23:59:59.999000', '2026-11-25 秒杀活动', '0', 'platform', '2026-11-25 00:00:00.000000', '2026-11-25 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533362604036097, 'SYSTEM', '2026-11-23 00:00:00.232000', b'0', NULL, NULL, '2026-11-26 23:59:59.999000', '2026-11-26 秒杀活动', '0', 'platform', '2026-11-26 00:00:00.000000', '2026-11-26 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533362738253826, 'SYSTEM', '2026-11-23 00:00:00.256000', b'0', NULL, NULL, '2026-11-27 23:59:59.999000', '2026-11-27 秒杀活动', '0', 'platform', '2026-11-27 00:00:00.000000', '2026-11-27 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533362805362689, 'SYSTEM', '2026-11-23 00:00:00.284000', b'0', NULL, NULL, '2026-11-28 23:59:59.999000', '2026-11-28 秒杀活动', '0', 'platform', '2026-11-28 00:00:00.000000', '2026-11-28 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533362939580417, 'SYSTEM', '2026-11-23 00:00:00.309000', b'0', NULL, NULL, '2026-11-29 23:59:59.999000', '2026-11-29 秒杀活动', '0', 'platform', '2026-11-29 00:00:00.000000', '2026-11-29 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
+INSERT INTO `li_seckill` VALUES (2124533363006689282, 'SYSTEM', '2026-11-23 00:00:00.330000', b'0', NULL, NULL, '2026-11-30 23:59:59.999000', '2026-11-30 秒杀活动', '0', 'platform', '2026-11-30 00:00:00.000000', '2026-11-30 00:00:00.000000', '1,2,3', '秒杀规则', NULL, 0, NULL, 'PORTION_GOODS');
 
 -- ----------------------------
 -- Table structure for li_seckill_apply
@@ -31419,7 +31484,7 @@ CREATE TABLE `li_store_detail`  (
 -- Records of li_store_detail
 -- ----------------------------
 INSERT INTO `li_store_detail` VALUES (1376369068555857921, '公司详细地址', '1371783040048562731,1371783040048562732,1371783040048562834,1371783040048562835', '上海市 , 上海城区 , 黄浦区 , 淮海中路街道', 'a@aa.com', 'xxxxxxx科技有限公司', '13232323232', '', 111, '1348576427264204941,1348576427268399553,1348576427260010496,1348576427268399363,1348576427268399172,1348576427268399318,1348576427268399274,1348576427268399217,1348576427268399486,1348576427268399674,1414475616154390529', '133552199004050306', '张三', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', '91110113MA01LM5H3X', '张三', '13333332222', 500.00, '技术开发、技术咨询、技术转让、技术推广、技术服务；销售服装鞋帽、日用品、玩具、新鲜蔬菜、针纺织品、文化用品、体育用品（不含弩）、家用电器、电子产品、计算机、软件及辅助设备；软件开发；基础软件服务；应用软件服务；设计、制作、代理、发布广告；承办展览展示活动；会议服务；包装装潢设计；模型设计；计算机系统集成服务；信息咨询；(不含中介服务)', '北京宏业汇成科技有限公司', '16333322333', '光大银行五道口支行', '553232', '1376369067769724928', '自营店', 10, ',1,15,20,', '1371783040048562731,1371783040048562732,1371783040048562834,1371783040048562835', '上海市 , 上海城区 , 黄浦区 , 淮海中路街道', '详细地址', '13333333333', '张三', '2026-11-15 06:00:04.262000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO `li_store_detail` VALUES (1376433566338019329, '详细地址', '1371783043718578711,1371783043718578712,1371783043718578732,1371783043718578734', '北京市 , 北京城区 , 怀柔区 , 琉璃庙镇', 'a@aa.com', '北京宏业汇成科技有限公司', '0316-3417993', '', 10000, '1348576427264204941,1422529040389242881,1348576427268399553,1414475616154390529,1348576427260010496,1348576427268399363,1348576427268399172,1348576427268399318,1348576427268399274,1348576427268399217,1348576427268399486,1348576427268399674', '150132199008020635', '张三', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', '91110113MA01LM5H3X', '张三', '13333333333', 10000.00, '技术开发、技术咨询、技术转让、技术推广、技术服务；销售服装鞋帽、日用品、玩具、新鲜蔬菜、针纺织品、文化用品、体育用品（不含弩）、家用电器、电子产品、计算机、软件及辅助设备；软件开发；基础软件服务；应用软件服务；设计、制作、代理、发布广告；承办展览展示活动；会议服务；包装装潢设计；模型设计；计算机系统集成服务；信息咨询；(不含中介服务)', '北京宏业汇成科技有限公司', '20101001', '支行', '2582222', '1376433565247471616', '家家乐', 20, '23,11,4', '1401797451521721163,1401797451525914915,1401797451525914972,1401797451525914976', '辽宁省 , 锦州市 , 凌海市 , 新庄子镇', '详细地址12号', '13333333333', '张牛逼', '2026-11-11 06:00:00.025000', '1401797451521721163,1401797451525914753,1401797451525914787,1401797451525914789', '辽宁省 , 大连市 , 庄河市 , 城山镇', ' 桥洞下', '13017580355', ' 张某三', NULL, NULL, NULL);
+INSERT INTO `li_store_detail` VALUES (1376433566338019329, '详细地址', '1371783043718578711,1371783043718578712,1371783043718578732,1371783043718578734', '北京市 , 北京城区 , 怀柔区 , 琉璃庙镇', 'a@aa.com', '北京宏业汇成科技有限公司', '0316-3417993', '', 10000, '1348576427264204941,1422529040389242881,1348576427268399553,1414475616154390529,1348576427260010496,1348576427268399363,1348576427268399172,1348576427268399318,1348576427268399274,1348576427268399217,1348576427268399486,1348576427268399674', '150132199008020635', '张三', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/62879a7747f4498699cc1753f88b8d70.png', '91110113MA01LM5H3X', '张三', '13333333333', 10000.00, '技术开发、技术咨询、技术转让、技术推广、技术服务；销售服装鞋帽、日用品、玩具、新鲜蔬菜、针纺织品、文化用品、体育用品（不含弩）、家用电器、电子产品、计算机、软件及辅助设备；软件开发；基础软件服务；应用软件服务；设计、制作、代理、发布广告；承办展览展示活动；会议服务；包装装潢设计；模型设计；计算机系统集成服务；信息咨询；(不含中介服务)', '北京宏业汇成科技有限公司', '20101001', '支行', '2582222', '1376433565247471616', '家家乐', 20, '23,11,4', '1401797451521721163,1401797451525914915,1401797451525914972,1401797451525914976', '辽宁省 , 锦州市 , 凌海市 , 新庄子镇', '详细地址12号', '13333333333', '张牛逼', '2026-11-23 06:00:00.231000', '1401797451521721163,1401797451525914753,1401797451525914787,1401797451525914789', '辽宁省 , 大连市 , 庄河市 , 城山镇', ' 桥洞下', '13017580355', ' 张某三', NULL, NULL, NULL);
 INSERT INTO `li_store_detail` VALUES (2086998206678134785, '1', '1767392532215517184,1767392532219711695,1767392532219711696,1767392532219711697', '河南省,三门峡市,湖滨区,会兴街道', '13011111112@163.com', '1', '13011111112', NULL, 1, '1348576427268399553', '123456789012345', 'jack', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347162620928000/default/3f20547b79574b0ba161e6a98043cee2.jpg,https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347162620928000/default/ef2d1fbb9dfd4d62aa09e2979a178605.jpg', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347162620928000/default/843e6c0ad0c645daa79df5a7fc383830.jpg', '123456789012345', 'jack', '13011111112', 1.00, '1', '1', '1', '1', '1', '2086998206548111361', '1', 10, NULL, NULL, NULL, NULL, NULL, NULL, '2026-08-11 10:21:39.323000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO `li_store_detail` VALUES (2087002101043261442, '1', '1767392532215517184,1767392532219711488,1767392532219711489,1767392532219711490', '河南省,洛阳市,新安县,铁门镇', '13011111113@163.com', '1', '13011111113', NULL, 1, '1348576427264204941', '123456789012345', 'Mary', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347324542033920/default/7067828da8b9480e8bfb0bede5a4125c.jpg,https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347324542033920/default/e24826c6675d40f791f2224ddb6bd2c9.jpg', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347324542033920/default/bb6d78c37a7040c29eb498b0d74f61c6.jpg', '123456789012345', 'Mary', '13011111113', 1.00, '1', '1', '1', '1', '1', '2087002100850323457', '1', 10, NULL, NULL, NULL, NULL, NULL, NULL, '2026-08-11 10:26:29.177000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 INSERT INTO `li_store_detail` VALUES (2087003321522810882, '杨宋镇', '1767392532416845119,1767392532416845120,1767392532416845121,1767392532416845122', '北京市,北京城区,怀柔区,杨宋镇', '13011111114@163.com', 'xiaomi', '13011111114', NULL, 10, '1348576427264204941', '123456789012345', 'Smith', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347402677723136/default/a52e2dbd9ef44964a06819d8de970143.jpg,https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347402677723136/default/a874cdcc88d8405cb7c2181d63b9e5d7.jpg', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/MEMBER/2082347402677723136/default/bde620a75c7d4eb684e31c3f725949f6.jpg', '123456789012345', 'Smith', '13011111114', 10.00, '数码办公', 'nonghang', '12345678', 'shunyinzhihang', '12345678', '2087003321459896321', '测试手机店', 10, NULL, NULL, NULL, NULL, NULL, NULL, '2026-08-11 10:34:35.459000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
@@ -32132,29 +32197,30 @@ CREATE TABLE `li_timed_task`  (
 -- ----------------------------
 -- Records of li_timed_task
 -- ----------------------------
-INSERT INTO `li_timed_task` VALUES ('AppointmentMinuteTaskExecute', '预约超时核销与提醒', '预约任务', 'appointmentMinuteTaskExecute', 'execute', '0 0/5 * * * ?', 1, '预约服务未到店核销自动处理及临期服务微信提醒', '2026-11-20 16:05:00', 1, 21, NULL, '2026-10-29 17:37:42', '2026-11-20 16:05:00');
-INSERT INTO `li_timed_task` VALUES ('BroadcastExecute', '小程序直播状态同步', '系统任务', 'broadcastExecute', 'execute', '0 0/30 * * * ?', 1, '同步微信小程序直播间数据和回放状态', '2026-11-20 16:00:00', 1, 16, NULL, '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('CancelOrderTaskExecute', '订单超时自动取消', '订单任务', 'cancelOrderTaskExecute', 'execute', '0 0/5 * * * ?', 1, '未付款订单超时后自动取消并释放库存', '2026-11-20 16:05:00', 1, 19, '\r\n### Error querying database.  Cause: java.sql.SQLSyntaxErrorException: Unknown column \'pickup_card_id\' in \'field list\'\r\n### The error may exist in cn/lili/modules/order/order/mapper/OrderMapper.java (best guess)\r\n### The error may involve defaultParameterMap\r\n### The error occurred while setting parameters\r\n### SQL: SELECT  id,sn,trade_sn,store_id,store_name,member_id,member_name,order_status,pay_status,deliver_status,receivable_no,payment_method,deduction_method,payment_time,consignee_name,consignee_mobile,delivery_method,consignee_address_path,consignee_address_id_path,consignee_detail,flow_price,goods_price,freight_price,discount_price,update_price,logistics_no,logistics_code,logistics_name,weight,goods_num,remark,seller_remark,cancel_reason,complete_time,logistics_time,pay_order_no,client_type,need_receipt,parent_order_sn,promotion_id,order_type,order_promotion_type,price_detail,can_return,verification_code,distribution_id,use_store_member_coupon_ids,use_platform_member_coupon_id,qr_code,store_address_path,store_address_mobile,store_address_center,live_room_id,pickup_card_id,pickup_stock_released,create_by,create_time,update_by,update_time,delete_flag  FROM li_order      WHERE  (order_status = ? AND create_time <= ?)\r\n### Cause: java.sql.SQLSyntaxErrorException: Unknown column \'pickup_card_id\' in \'field list\'\n; bad SQL grammar []', '2026-10-29 17:37:42', '2026-11-20 16:05:00');
-INSERT INTO `li_timed_task` VALUES ('CouponExecute', '优惠券状态更新', '营销任务', 'couponExecute', 'execute', '0 0/30 * * * ?', 1, '失效或过期优惠券自动标记为已过期', '2026-11-20 16:00:00', 1, 15, 'cn/lili/modules/promotion/entity/enums/MemberCouponStatusEnum', '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('DistributionRelationExpireExecute', '分销绑定关系过期', '分销任务', 'distributionRelationExpireExecute', 'execute', '0 0 2 * * ?', 1, '超过有效期的分销关系自动解绑', '2026-11-18 02:00:00', 1, 24, NULL, '2026-10-29 17:37:42', '2026-11-18 02:00:02');
-INSERT INTO `li_timed_task` VALUES ('GiftCardCashExpireExecute', '礼品卡现金过期处理', '营销任务', 'giftCardCashExpireExecute', 'execute', '0 0 0 * * ?', 1, '礼品卡绑定的余额过期处理', '2026-11-18 00:00:00', 1, 12, NULL, '2026-10-29 17:37:42', '2026-11-18 00:00:01');
-INSERT INTO `li_timed_task` VALUES ('GoodsExecute', '商品定时上下架', '商品任务', 'goodsExecute', 'execute', '0 0/10 * * * ?', 1, '定时上架或达到下架时间的商品状态流转', '2026-11-20 16:00:00', 1, 5, NULL, '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('HotWordsEveryDayTaskExecute', '搜索热词每日更新', '商品任务', 'hotWordsEveryDayTaskExecute', 'execute', '0 0 1 * * ?', 1, '统计搜索频次更新热门搜索关键词', '2026-11-18 01:00:00', 1, 10, NULL, '2026-10-29 17:37:42', '2026-11-18 01:00:02');
-INSERT INTO `li_timed_task` VALUES ('MemberBenefitExecute', '客户权益周期发放', '客户任务', 'memberBenefitExecute', 'execute', '0 10 * * * ?', 1, '每小时发放当前周期权益，失败自动重试最多10次；不补发历史未生成的周期', '2026-11-20 15:10:00', 1, 192, 'cn/lili/modules/member/util/MemberBenefitRules', '2026-11-04 16:13:34', '2026-11-20 15:10:00');
-INSERT INTO `li_timed_task` VALUES ('MemberCouponSignEverydayExecute', '会员优惠券每日签到', '营销任务', 'memberCouponSignEverydayExecute', 'execute', '0 0 0 * * ?', 1, '会员每日签到领券等定时触发', '2026-11-18 00:00:00', 1, 16, NULL, '2026-10-29 17:37:42', '2026-11-18 00:00:01');
-INSERT INTO `li_timed_task` VALUES ('MemberStatisticsExecute', '会员活跃与增长统计', '统计任务', 'memberStatisticsExecute', 'execute', '0 0 1 * * ?', 1, '每日归档会员总数、新增会员与活跃情况', '2026-11-18 01:00:00', 1, 23, NULL, '2026-10-29 17:37:42', '2026-11-18 01:00:02');
-INSERT INTO `li_timed_task` VALUES ('OnlineMemberStatistics', '在线会员统计', '统计任务', 'onlineMemberStatistics', 'execute', '0 0/10 * * * ?', 1, '统计当前在线用户数与会话情况', '2026-11-20 16:00:00', 1, 17, 'LettuceConnectionFactory has been STOPPED. Use start() to initialize it', '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('ORDER_AUTO_COMPLETE', '订单自动确认收货', '订单任务', 'orderEveryDayTaskExecute', 'executeAutoComplete', '0 0 3 * * ?', 1, '订单发货后达到自动收货时限自动确认收货', '2026-11-18 03:00:00', 1, 10, NULL, '2026-10-29 17:37:42', '2026-11-18 03:00:02');
-INSERT INTO `li_timed_task` VALUES ('ORDER_AUTO_EVALUATE', '订单自动好评', '订单任务', 'orderEveryDayTaskExecute', 'executeAutoEvaluate', '0 0 3 * * ?', 1, '订单完成达到评价时限未评价自动五星好评', '2026-11-18 03:00:00', 1, 10, NULL, '2026-10-29 17:37:42', '2026-11-18 03:00:02');
-INSERT INTO `li_timed_task` VALUES ('ORDER_CLOSE_AFTER_SALE', '自动关闭超时售后', '订单任务', 'orderEveryDayTaskExecute', 'executeCloseAfterSale', '0 0 4 * * ?', 1, '买家申请售后超时未处理或未退货自动关闭', '2026-11-18 04:00:00', 1, 17, NULL, '2026-10-29 17:37:42', '2026-11-18 04:00:02');
-INSERT INTO `li_timed_task` VALUES ('ORDER_CLOSE_COMPLAINT', '自动关闭超时投诉', '订单任务', 'orderEveryDayTaskExecute', 'executeCloseComplaint', '0 0 4 * * ?', 1, '交易投诉超时未响应自动关闭', '2026-11-18 04:00:00', 1, 2, NULL, '2026-10-29 17:37:42', '2026-11-18 04:00:02');
-INSERT INTO `li_timed_task` VALUES ('ORDER_CREATE_BILL', '生成店铺结算单', '订单任务', 'orderEveryDayTaskExecute', 'executeCreateBill', '0 0 6 * * ?', 1, '按店铺结算周期生成每日或每月对账结算单', '2026-11-18 06:00:03', 1, 5, NULL, '2026-10-29 17:37:42', '2026-11-18 06:00:02');
-INSERT INTO `li_timed_task` VALUES ('ORDER_PROFIT_SHARING', '订单分账与解冻', '订单任务', 'orderEveryDayTaskExecute', 'executeProfitSharing', '0 0 5 * * ?', 1, '订单结算周期完成后解冻佣金与分账', '2026-11-18 05:00:00', 1, 0, NULL, '2026-10-29 17:37:42', '2026-11-18 05:00:02');
-INSERT INTO `li_timed_task` VALUES ('PageViewStatisticsExecute', '页面访问PV/UV统计', '统计任务', 'pageViewStatisticsExecute', 'execute', '0 0 * * * ?', 1, '按小时归档店铺与平台页面访问量', '2026-11-20 16:00:00', 1, 17, NULL, '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('PromotionEverydayExecute', '促销活动每日更新', '营销任务', 'promotionEverydayExecute', 'execute', '0 0 0 * * ?', 1, '每日秒杀、拼团、满减等活动的开始与结束状态流转', '2026-11-18 00:00:00', 1, 255, NULL, '2026-10-29 17:37:42', '2026-11-18 00:00:02');
-INSERT INTO `li_timed_task` VALUES ('RechargeOrderTaskExecute', '充值订单超时取消', '订单任务', 'rechargeOrderTaskExecute', 'execute', '0 0/10 * * * ?', 1, '充值未付款订单超时后关闭', '2026-11-20 16:00:00', 1, 14, 'Cannot invoke \"cn.lili.modules.system.entity.dos.Setting.getSettingValue()\" because \"setting\" is null', '2026-10-29 17:37:42', '2026-11-20 16:00:00');
-INSERT INTO `li_timed_task` VALUES ('StoreExecute', '店铺状态处理', '店铺任务', 'storeExecute', 'execute', '0 0/30 * * * ?', 1, '店铺过期或年费到期状态处理', '2026-11-20 16:00:00', 1, 63, 'cn/lili/modules/store/entity/enums/StoreStatusEnum', '2026-10-29 17:37:42', '2026-11-20 16:00:01');
-INSERT INTO `li_timed_task` VALUES ('StoreRatingExecute', '店铺评分统计更新', '店铺任务', 'storeRatingExecute', 'execute', '0 0 2 * * ?', 1, '根据近期用户评价重新计算店铺综合评分', '2026-11-18 02:00:00', 1, 24, NULL, '2026-10-29 17:37:42', '2026-11-18 02:00:02');
+INSERT INTO `li_timed_task` VALUES ('AppointmentMinuteTaskExecute', '预约超时核销与提醒', '预约任务', 'appointmentMinuteTaskExecute', 'execute', '0 0/5 * * * ?', 1, '预约服务未到店核销自动处理及临期服务微信提醒', '2026-11-23 10:50:00', 1, 26, NULL, '2026-10-29 17:37:42', '2026-11-23 10:50:03');
+INSERT INTO `li_timed_task` VALUES ('BroadcastExecute', '小程序直播状态同步', '系统任务', 'broadcastExecute', 'execute', '0 0/30 * * * ?', 1, '同步微信小程序直播间数据和回放状态', '2026-11-23 10:30:00', 1, 9, NULL, '2026-10-29 17:37:42', '2026-11-23 10:30:03');
+INSERT INTO `li_timed_task` VALUES ('CancelOrderTaskExecute', '订单超时自动取消', '订单任务', 'cancelOrderTaskExecute', 'execute', '0 0/5 * * * ?', 1, '未付款订单超时后自动取消并释放库存', '2026-11-23 10:50:00', 1, 15, '\r\n### Error querying database.  Cause: java.sql.SQLSyntaxErrorException: Unknown column \'pickup_card_id\' in \'field list\'\r\n### The error may exist in cn/lili/modules/order/order/mapper/OrderMapper.java (best guess)\r\n### The error may involve defaultParameterMap\r\n### The error occurred while setting parameters\r\n### SQL: SELECT  id,sn,trade_sn,store_id,store_name,member_id,member_name,order_status,pay_status,deliver_status,receivable_no,payment_method,deduction_method,payment_time,consignee_name,consignee_mobile,delivery_method,consignee_address_path,consignee_address_id_path,consignee_detail,flow_price,goods_price,freight_price,discount_price,update_price,logistics_no,logistics_code,logistics_name,weight,goods_num,remark,seller_remark,cancel_reason,complete_time,logistics_time,pay_order_no,client_type,need_receipt,parent_order_sn,promotion_id,order_type,order_promotion_type,price_detail,can_return,verification_code,distribution_id,use_store_member_coupon_ids,use_platform_member_coupon_id,qr_code,store_address_path,store_address_mobile,store_address_center,live_room_id,pickup_card_id,pickup_stock_released,create_by,create_time,update_by,update_time,delete_flag  FROM li_order      WHERE  (order_status = ? AND create_time <= ?)\r\n### Cause: java.sql.SQLSyntaxErrorException: Unknown column \'pickup_card_id\' in \'field list\'\n; bad SQL grammar []', '2026-10-29 17:37:42', '2026-11-23 10:50:03');
+INSERT INTO `li_timed_task` VALUES ('CouponExecute', '优惠券状态更新', '营销任务', 'couponExecute', 'execute', '0 0/30 * * * ?', 1, '失效或过期优惠券自动标记为已过期', '2026-11-23 10:30:00', 1, 15, 'cn/lili/modules/promotion/entity/enums/MemberCouponStatusEnum', '2026-10-29 17:37:42', '2026-11-23 10:30:03');
+INSERT INTO `li_timed_task` VALUES ('DistributionRelationExpireExecute', '分销绑定关系过期', '分销任务', 'distributionRelationExpireExecute', 'execute', '0 0 2 * * ?', 1, '超过有效期的分销关系自动解绑', '2026-11-23 02:00:00', 1, 24, NULL, '2026-10-29 17:37:42', '2026-11-23 02:00:02');
+INSERT INTO `li_timed_task` VALUES ('GiftCardCashExpireExecute', '礼品卡现金过期处理', '营销任务', 'giftCardCashExpireExecute', 'execute', '0 0 0 * * ?', 1, '礼品卡绑定的余额过期处理', '2026-11-23 00:00:00', 1, 37, NULL, '2026-10-29 17:37:42', '2026-11-23 00:00:02');
+INSERT INTO `li_timed_task` VALUES ('GoodsExecute', '商品定时上下架', '商品任务', 'goodsExecute', 'execute', '0 0/10 * * * ?', 1, '定时上架或达到下架时间的商品状态流转', '2026-11-23 10:50:00', 1, 4, NULL, '2026-10-29 17:37:42', '2026-11-23 10:50:03');
+INSERT INTO `li_timed_task` VALUES ('HotWordsEveryDayTaskExecute', '搜索热词每日更新', '商品任务', 'hotWordsEveryDayTaskExecute', 'execute', '0 0 1 * * ?', 1, '统计搜索频次更新热门搜索关键词', '2026-11-23 01:00:00', 1, 10, NULL, '2026-10-29 17:37:42', '2026-11-23 01:00:02');
+INSERT INTO `li_timed_task` VALUES ('LotteryClaimMinuteExecute', '抽奖商品领奖维护', '营销任务', 'lotteryClaimMinuteExecute', 'execute', '0 * * * * ?', 1, '每分钟归还14天未填地址的商品库存，重试待领奖站内信；不退抽奖积分和次数', '2026-11-23 10:52:00', 1, 12, NULL, '2026-11-22 21:27:36', '2026-11-23 10:52:03');
+INSERT INTO `li_timed_task` VALUES ('MemberBenefitExecute', '客户权益周期发放', '客户任务', 'memberBenefitExecute', 'execute', '0 10 * * * ?', 1, '每小时发放当前周期权益，失败自动重试最多10次；不补发历史未生成的周期', '2026-11-23 10:10:00', 1, 129, 'cn/lili/modules/member/util/MemberBenefitRules', '2026-11-04 16:13:34', '2026-11-23 10:10:03');
+INSERT INTO `li_timed_task` VALUES ('MemberCouponSignEverydayExecute', '会员优惠券每日签到', '营销任务', 'memberCouponSignEverydayExecute', 'execute', '0 0 0 * * ?', 1, '会员每日签到领券等定时触发', '2026-11-23 00:00:00', 1, 18, NULL, '2026-10-29 17:37:42', '2026-11-23 00:00:01');
+INSERT INTO `li_timed_task` VALUES ('MemberStatisticsExecute', '会员活跃与增长统计', '统计任务', 'memberStatisticsExecute', 'execute', '0 0 1 * * ?', 1, '每日归档会员总数、新增会员与活跃情况', '2026-11-23 01:00:00', 1, 33, NULL, '2026-10-29 17:37:42', '2026-11-23 01:00:02');
+INSERT INTO `li_timed_task` VALUES ('OnlineMemberStatistics', '在线会员统计', '统计任务', 'onlineMemberStatistics', 'execute', '0 0/10 * * * ?', 1, '统计当前在线用户数与会话情况', '2026-11-23 10:50:00', 1, 22, 'LettuceConnectionFactory has been STOPPED. Use start() to initialize it', '2026-10-29 17:37:42', '2026-11-23 10:50:03');
+INSERT INTO `li_timed_task` VALUES ('ORDER_AUTO_COMPLETE', '订单自动确认收货', '订单任务', 'orderEveryDayTaskExecute', 'executeAutoComplete', '0 0 3 * * ?', 1, '订单发货后达到自动收货时限自动确认收货', '2026-11-23 03:00:00', 1, 6, NULL, '2026-10-29 17:37:42', '2026-11-23 03:00:02');
+INSERT INTO `li_timed_task` VALUES ('ORDER_AUTO_EVALUATE', '订单自动好评', '订单任务', 'orderEveryDayTaskExecute', 'executeAutoEvaluate', '0 0 3 * * ?', 1, '订单完成达到评价时限未评价自动五星好评', '2026-11-23 03:00:00', 1, 7, NULL, '2026-10-29 17:37:42', '2026-11-23 03:00:02');
+INSERT INTO `li_timed_task` VALUES ('ORDER_CLOSE_AFTER_SALE', '自动关闭超时售后', '订单任务', 'orderEveryDayTaskExecute', 'executeCloseAfterSale', '0 0 4 * * ?', 1, '买家申请售后超时未处理或未退货自动关闭', '2026-11-23 04:00:00', 1, 13, NULL, '2026-10-29 17:37:42', '2026-11-23 04:00:02');
+INSERT INTO `li_timed_task` VALUES ('ORDER_CLOSE_COMPLAINT', '自动关闭超时投诉', '订单任务', 'orderEveryDayTaskExecute', 'executeCloseComplaint', '0 0 4 * * ?', 1, '交易投诉超时未响应自动关闭', '2026-11-23 04:00:00', 1, 8, NULL, '2026-10-29 17:37:42', '2026-11-23 04:00:02');
+INSERT INTO `li_timed_task` VALUES ('ORDER_CREATE_BILL', '生成店铺结算单', '订单任务', 'orderEveryDayTaskExecute', 'executeCreateBill', '0 0 6 * * ?', 1, '按店铺结算周期生成每日或每月对账结算单', '2026-11-23 06:00:00', 1, 59, NULL, '2026-10-29 17:37:42', '2026-11-23 06:00:03');
+INSERT INTO `li_timed_task` VALUES ('ORDER_PROFIT_SHARING', '订单分账与解冻', '订单任务', 'orderEveryDayTaskExecute', 'executeProfitSharing', '0 0 5 * * ?', 1, '订单结算周期完成后解冻佣金与分账', '2026-11-23 05:00:00', 1, 9, NULL, '2026-10-29 17:37:42', '2026-11-23 05:00:02');
+INSERT INTO `li_timed_task` VALUES ('PageViewStatisticsExecute', '页面访问PV/UV统计', '统计任务', 'pageViewStatisticsExecute', 'execute', '0 0 * * * ?', 1, '按小时归档店铺与平台页面访问量', '2026-11-23 10:00:00', 1, 8, NULL, '2026-10-29 17:37:42', '2026-11-23 10:00:03');
+INSERT INTO `li_timed_task` VALUES ('PromotionEverydayExecute', '促销活动每日更新', '营销任务', 'promotionEverydayExecute', 'execute', '0 0 0 * * ?', 1, '每日秒杀、拼团、满减等活动的开始与结束状态流转', '2026-11-23 00:00:00', 1, 327, NULL, '2026-10-29 17:37:42', '2026-11-23 00:00:02');
+INSERT INTO `li_timed_task` VALUES ('RechargeOrderTaskExecute', '充值订单超时取消', '订单任务', 'rechargeOrderTaskExecute', 'execute', '0 0/10 * * * ?', 1, '充值未付款订单超时后关闭', '2026-11-23 10:50:00', 1, 8, 'Cannot invoke \"cn.lili.modules.system.entity.dos.Setting.getSettingValue()\" because \"setting\" is null', '2026-10-29 17:37:42', '2026-11-23 10:50:03');
+INSERT INTO `li_timed_task` VALUES ('StoreExecute', '店铺状态处理', '店铺任务', 'storeExecute', 'execute', '0 0/30 * * * ?', 1, '店铺过期或年费到期状态处理', '2026-11-23 10:30:00', 1, 49, 'cn/lili/modules/store/entity/enums/StoreStatusEnum', '2026-10-29 17:37:42', '2026-11-23 10:30:03');
+INSERT INTO `li_timed_task` VALUES ('StoreRatingExecute', '店铺评分统计更新', '店铺任务', 'storeRatingExecute', 'execute', '0 0 2 * * ?', 1, '根据近期用户评价重新计算店铺综合评分', '2026-11-23 02:00:00', 1, 15, NULL, '2026-10-29 17:37:42', '2026-11-23 02:00:02');
 
 -- ----------------------------
 -- Table structure for li_trade
@@ -32223,6 +32289,34 @@ CREATE TABLE `li_verification_source`  (
 -- ----------------------------
 -- Records of li_verification_source
 -- ----------------------------
+INSERT INTO `li_verification_source` VALUES (1374925624577097728, 'admin', '2021-03-24 22:26:28.439000', b'0', 'admin', '2021-03-25 04:37:15.833000', 'pic1', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/9bda22fa8bb34033922faeca931f53b9.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1374928342632890368, 'admin', '2021-03-24 22:37:16.474000', b'0', 'admin', '2021-03-25 04:40:15.272000', 'slider1', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/571cc482c3f54d378de12a07f5262934.png', 'SLIDER');
+INSERT INTO `li_verification_source` VALUES (1375018973833199616, 'admin', '2021-03-25 04:37:24.630000', b'0', NULL, NULL, 'pic2', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/a77deac53b5c48ff968b9936c8c64477.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019001842761728, 'admin', '2021-03-25 04:37:31.314000', b'0', NULL, NULL, 'pic3', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/87c783a7aae94600b92983f3b5713a94.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019029051211776, 'admin', '2021-03-25 04:37:37.801000', b'0', NULL, NULL, 'pic4', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/9e67a1150f7941e294330940505a8b6e.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019056037363712, 'admin', '2021-03-25 04:37:44.235000', b'0', NULL, NULL, 'pic5', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/c6033185c98a447c9876b8424996e89e.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019091248545792, 'admin', '2021-03-25 04:37:52.630000', b'0', NULL, NULL, 'pic6', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/e339a017f56b441db7d463462f0be918.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019124496793600, 'admin', '2021-03-25 04:38:00.557000', b'0', NULL, NULL, 'pic7', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/5fb387820c484dadbbf5ee116b95e1f7.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019153378770944, 'admin', '2021-03-25 04:38:07.443000', b'0', NULL, NULL, 'pic8', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/4c85191728a84bb5888a1bd1ed6e84e2.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019191098146816, 'admin', '2021-03-25 04:38:16.436000', b'0', NULL, NULL, 'pic9', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/c9cfbc77ce904f49945777fec9330f19.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019231891947520, 'admin', '2021-03-25 04:38:26.162000', b'0', NULL, NULL, 'pic10', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/89e6149e3e094e3685bab50df9f931de.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019260119613440, 'admin', '2021-03-25 04:38:32.892000', b'0', NULL, NULL, 'pic11', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/cd9cb96bfcc2448d98c8b62ba7e6c54a.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019287202234368, 'admin', '2021-03-25 04:38:39.349000', b'0', NULL, NULL, 'pic12', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/ecf765f942074b0bb9fecb07f06ea04a.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019324225355776, 'admin', '2021-03-25 04:38:48.176000', b'0', NULL, NULL, 'pic13', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/876e040152c5417fa210b0e081230081.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019354214629376, 'admin', '2021-03-25 04:38:55.326000', b'0', NULL, NULL, 'pic14', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/22b20912533d424cb792463c65c87086.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019402356850688, 'admin', '2021-03-25 04:39:06.804000', b'0', NULL, NULL, 'pic15', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/63698a4f91884de0b2101f0217c37f21.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019434212589568, 'admin', '2021-03-25 04:39:14.399000', b'0', NULL, NULL, 'pic16', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/2b051d6d62964eff85eb94469af774e4.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019466777165824, 'admin', '2021-03-25 04:39:22.163000', b'0', NULL, NULL, 'pic17', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/f53f1a83e67d4a829b83871b14556a80.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019499257856000, 'admin', '2021-03-25 04:39:29.907000', b'0', 'admin', '2021-06-21 00:32:17.551000', 'pic18', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/f4dba40016384c2ea7ec7e3fe14178e1.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019533244301312, 'admin', '2021-03-25 04:39:38.010000', b'0', NULL, NULL, 'pic19', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/ae1c3a94dd65492da685e8d795142811.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019562025615360, 'admin', '2021-03-25 04:39:44.872000', b'0', NULL, NULL, 'pic20', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/c64d0ca543d64e14a50e12eb4b4a6170.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019589565415424, 'admin', '2021-03-25 04:39:51.438000', b'0', NULL, NULL, 'pic21', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/3f01fd63b7634a7f892b096946ba92b1.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019614437638144, 'admin', '2021-03-25 04:39:57.368000', b'0', NULL, NULL, 'pic22', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/e0f5300053b64bf68c1e5a72da553f79.jpg', 'RESOURCE');
+INSERT INTO `li_verification_source` VALUES (1375019769773686784, 'admin', '2021-03-25 04:40:34.403000', b'0', 'admin', '2021-07-13 18:48:35.397000', 'slider2', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/af08d2babd2a4573b4d0bfb1a77de9ec.png', 'SLIDER');
+INSERT INTO `li_verification_source` VALUES (1375019802841579520, 'admin', '2021-03-25 04:40:42.287000', b'0', NULL, NULL, 'slider3', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/d0554cdd219d479593ef5ef8b13f5a35.png', 'SLIDER');
+INSERT INTO `li_verification_source` VALUES (1375019834093338624, 'admin', '2021-03-25 04:40:49.738000', b'0', NULL, NULL, 'slider4', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/a0e910a6d8af44e0b1180fd61caa6a26.png', 'SLIDER');
+INSERT INTO `li_verification_source` VALUES (1375019863013064704, 'admin', '2021-03-25 04:40:56.633000', b'0', NULL, NULL, 'slider5', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/5df7b1d5e2924fe9aa7625abeca8ecad.png', 'SLIDER');
+INSERT INTO `li_verification_source` VALUES (1375019899201519616, 'admin', '2021-03-25 04:41:05.261000', b'0', NULL, NULL, 'slider6', 'https://lilishop-oss.oss-cn-beijing.aliyuncs.com/1107d6be276849118353f8a63d387aea.png', 'SLIDER');
 
 -- ----------------------------
 -- Table structure for li_wallet_log
