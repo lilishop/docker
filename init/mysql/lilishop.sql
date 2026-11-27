@@ -6380,6 +6380,12 @@ CREATE TABLE `li_order_complaint`  (
   `store_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '店铺ID',
   `store_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '店铺名称',
   `sku_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '货品ID',
+  `after_sale_sn` varchar(64) NULL DEFAULT NULL COMMENT '关联li_after_sale.sn，历史订单投诉为空',
+  `order_item_sn` varchar(64) NULL DEFAULT NULL COMMENT '关联li_order_item.sn',
+  `after_sale_status` varchar(32) NULL DEFAULT NULL COMMENT '发起时售后状态REFUSE或SELLER_TERMINATION',
+  `after_sale_remark` text NULL COMMENT '发起时商家审核或终止意见快照',
+  `apply_refund_price` decimal(18,2) NULL DEFAULT NULL COMMENT '申请退款金额快照，单位元，不触发退款',
+  KEY `idx_complaint_after_sale` (`after_sale_sn`, `complain_status`),
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '订单交易投诉' ROW_FORMAT = DYNAMIC;
 
