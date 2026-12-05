@@ -27,6 +27,10 @@ jobs:
       - name: Run Node contract and script tests
         run: |
           node --test init/*.test.mjs scripts/*.test.mjs
+      - name: Validate Docker Compose schemas
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose-lili-source.yml config -q
 
   mysql-bootstrap-verify:
     name: Real MySQL 8.0 Bootstrap & Idempotency

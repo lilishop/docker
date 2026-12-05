@@ -104,17 +104,29 @@ This repository (`docker`) is the **Container Orchestration, Middleware Configur
 
 ---
 
-### 4.2 Option 1: Docker Compose Middleware Deployment (Recommended for Production & Staging)
+### 4.2 Option 1: Docker Compose Deployment (Middleware-Only or Full-Stack Source Build)
 
-Use `docker-compose.yml` to spin up core middleware services (MySQL 8.0 & Redis 7.0):
+1. **Middleware-only (MySQL 8.0 + Redis 7.0)**:
 
 ```bash
 cd docker
+# Optional: copy .env.example to .env to customize passwords, ports, or volume directories
 docker compose up -d
 ```
 
-- **MySQL 8.0**: Persistent data volume mounted under `../volumes/data/mysqldata`.
-- **Redis 7.0**: Persistent data volume mounted under `../volumes/data/redsidata`.
+- **MySQL 8.0**: Persistent data volume defaults to `../volumes/data/mysqldata` (overridable via `MYSQL_DATA_DIR`).
+- **Redis 7.0**: Persistent data volume defaults to `../volumes/data/redisdata` (for legacy installs that used `../volumes/data/redsidata`, set `REDIS_DATA_DIR=../volumes/data/redsidata` in `.env`).
+
+2. **Full-stack source build (MySQL + Redis + 3 backend APIs + 4 Web frontends)**:
+
+When `docker`, `lilishop`, and `lilishop-ui` are cloned side by side under the same parent directory, build and launch the entire stack in one command (all three backend containers share the `lilishop_uploads` volume for `OSS_SETTING=LOCAL`):
+
+```bash
+cd docker
+docker compose -f docker-compose-lili-source.yml up -d --build
+```
+
+> For production deployments, copy `.env.example` to `.env`, switch `SPRING_PROFILES_ACTIVE=prod`, and set a 32+ byte random `LILI_JWT_SECRET` along with strong MySQL/Redis passwords.
 
 ---
 

@@ -1,2 +1,4 @@
 init/.DS_Store
 .runtime/
+.env
+.env.local

@@ -105,17 +105,29 @@
 
 ---
 
-### 4.2 方式一：Docker Compose 中间件编排部署（推荐生产与测试）
+### 4.2 方式一：Docker Compose 编排部署（中间件 / 全栈源码一键构建）
 
-使用 `docker-compose.yml` 即可一键在服务器或本地拉起商城所需的全部核心基础中间件（MySQL 8.0 与 Redis 7.0）：
+1. **仅拉起基础中间件（MySQL 8.0 + Redis 7.0）**：
 
 ```bash
 cd docker
+# 可选：复制 .env.example 为 .env 自定义密码、端口或数据卷路径
 docker compose up -d
 ```
 
-- **MySQL 8.0**：数据持久化挂载保存在宿主机的 `../volumes/data/mysqldata` 目录下。
-- **Redis 7.0**：数据持久化保存在宿主机的 `../volumes/data/redsidata` 目录下。
+- **MySQL 8.0**：数据持久化挂载保存在宿主机的 `../volumes/data/mysqldata` 目录下（可通过 `MYSQL_DATA_DIR` 覆盖）。
+- **Redis 7.0**：数据持久化默认保存在宿主机的 `../volumes/data/redisdata` 目录下（存量老实例若曾挂载旧目录 `../volumes/data/redsidata`，请在 `.env` 中设置 `REDIS_DATA_DIR=../volumes/data/redsidata` 延续数据）。
+
+2. **全栈源码一键容器化启动（MySQL + Redis + 3 端后端 + 4 端 Web 前端）**：
+
+当同一父目录下已克隆 `docker`、`lilishop`、`lilishop-ui` 时，可直接基于最新多阶段 Dockerfile 一键构建并拉起全栈服务（后端三服务自动共享 `lilishop_uploads` 本地上传卷）：
+
+```bash
+cd docker
+docker compose -f docker-compose-lili-source.yml up -d --build
+```
+
+> 正式生产环境请复制 `.env.example` 为 `.env`，将 `SPRING_PROFILES_ACTIVE=prod` 并配置 32 字节以上的 `LILI_JWT_SECRET` 与强数据库/Redis 密码。
 
 ---
 
