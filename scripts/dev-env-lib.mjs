@@ -75,15 +75,32 @@ export function renderImEnv(config) {
   ].join('\n');
 }
 
+/**
+ * 生成 lilishop-uniapp 本地联调的 .env.development.local 内容。
+ * 同时输出新版 VITE_*（供 config/api.js 与 config/config.js 读取）与旧版 VUE_APP_*（保持向后兼容）。
+ *
+ * @param {ReturnType<typeof buildRuntimeConfig>} config 本地运行时配置
+ * @returns {string} 环境变量文件内容
+ */
 export function renderUniappEnv(config) {
-  const buyerApi = config.buyerApiUrl || config.apiBaseUrl;
+  const buyerApi = normalizeBaseUrl(config.buyerApiUrl || config.apiBaseUrl);
+  const storeApi = normalizeBaseUrl(config.managerApiUrl || config.apiBaseUrl);
+  const imApi = normalizeBaseUrl(config.imApiUrl || config.apiBaseUrl);
+  const imWeb = normalizeBaseUrl(config.imWebUrl);
+  const imWs = normalizeBaseUrl(config.imWsUrl);
+  const wapUrl = normalizeBaseUrl(config.uniappH5Url);
 
   return [
     'NODE_ENV=development',
+    `VITE_BUYER_API_URL=${buyerApi}`,
+    `VITE_STORE_API_URL=${storeApi}`,
+    `VITE_IM_API_URL=${imApi}`,
+    `VITE_IM_WEB_SRC=${imWeb}`,
+    `VITE_IM_WS_URL=${imWs}`,
     `VUE_APP_API_BASE_URL=${buyerApi}`,
-    `VUE_APP_WAP_URL=${config.uniappH5Url}`,
-    `VUE_APP_IM_WEB_URL=${config.imWebUrl}`,
-    `VUE_APP_IM_WS_URL=${config.imWsUrl}`,
+    `VUE_APP_WAP_URL=${wapUrl}`,
+    `VUE_APP_IM_WEB_URL=${imWeb}`,
+    `VUE_APP_IM_WS_URL=${imWs}`,
     '',
   ].join('\n');
 }

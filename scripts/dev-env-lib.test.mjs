@@ -64,18 +64,36 @@ test('renderPcConfig keeps per-app API prefix while sharing one backend base URL
   assert.match(output, /WAP_URL: "http:\/\/127\.0\.0\.1:10001"/);
 });
 
-test('renderUniappEnv emits Vue CLI env values for H5 startup', () => {
+test('renderUniappEnv emits VITE_* and legacy VUE_APP_* env values for H5 startup', () => {
   const output = renderUniappEnv({
+    apiBaseUrl: 'http://127.0.0.1:8080',
+    buyerApiUrl: 'http://127.0.0.1:8888/',
+    managerApiUrl: 'http://127.0.0.1:8887/',
+    imApiUrl: 'http://127.0.0.1:8885/',
+    uniappH5Url: 'http://127.0.0.1:10001/',
+    imWebUrl: 'http://127.0.0.1:8000/',
+    imWsUrl: 'ws://127.0.0.1:8885/lili/webSocket/',
+  });
+
+  assert.match(output, /VITE_BUYER_API_URL=http:\/\/127\.0\.0\.1:8888/);
+  assert.match(output, /VITE_STORE_API_URL=http:\/\/127\.0\.0\.1:8887/);
+  assert.match(output, /VITE_IM_API_URL=http:\/\/127\.0\.0\.1:8885/);
+  assert.match(output, /VITE_IM_WEB_SRC=http:\/\/127\.0\.0\.1:8000/);
+  assert.match(output, /VITE_IM_WS_URL=ws:\/\/127\.0\.0\.1:8885\/lili\/webSocket/);
+  assert.match(output, /VUE_APP_API_BASE_URL=http:\/\/127\.0\.0\.1:8888/);
+  assert.match(output, /VUE_APP_WAP_URL=http:\/\/127\.0\.0\.1:10001/);
+  assert.match(output, /VUE_APP_IM_WEB_URL=http:\/\/127\.0\.0\.1:8000/);
+  assert.match(output, /VUE_APP_IM_WS_URL=ws:\/\/127\.0\.0\.1:8885\/lili\/webSocket/);
+
+  const fallbackOutput = renderUniappEnv({
     apiBaseUrl: 'http://127.0.0.1:8080',
     uniappH5Url: 'http://127.0.0.1:10001',
     imWebUrl: 'http://127.0.0.1:8000',
     imWsUrl: 'ws://127.0.0.1:8080/lili/webSocket',
   });
-
-  assert.match(output, /VUE_APP_API_BASE_URL=http:\/\/127\.0\.0\.1:8080/);
-  assert.match(output, /VUE_APP_WAP_URL=http:\/\/127\.0\.0\.1:10001/);
-  assert.match(output, /VUE_APP_IM_WEB_URL=http:\/\/127\.0\.0\.1:8000/);
-  assert.match(output, /VUE_APP_IM_WS_URL=ws:\/\/127\.0\.0\.1:8080\/lili\/webSocket/);
+  assert.match(fallbackOutput, /VITE_BUYER_API_URL=http:\/\/127\.0\.0\.1:8080/);
+  assert.match(fallbackOutput, /VITE_STORE_API_URL=http:\/\/127\.0\.0\.1:8080/);
+  assert.match(fallbackOutput, /VITE_IM_API_URL=http:\/\/127\.0\.0\.1:8080/);
 });
 
 test('resolveBackendJarPath finds latest executable jar and skips non-boot archives', () => {
