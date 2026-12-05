@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import {
@@ -6,6 +9,7 @@ import {
   normalizeBaseUrl,
   renderPcConfig,
   renderUniappEnv,
+  resolveBackendJarPath,
 } from './dev-env-lib.mjs';
 
 test('normalizeBaseUrl removes trailing slashes and whitespace', () => {
@@ -51,4 +55,42 @@ test('renderUniappEnv emits Vue CLI env values for H5 startup', () => {
   assert.match(output, /VUE_APP_WAP_URL=http:\/\/127\.0\.0\.1:10001/);
   assert.match(output, /VUE_APP_IM_WEB_URL=http:\/\/127\.0\.0\.1:8000/);
   assert.match(output, /VUE_APP_IM_WS_URL=ws:\/\/127\.0\.0\.1:8080\/lili\/webSocket/);
+});
+
+test('resolveBackendJarPath finds latest executable jar and skips non-boot archives', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lilishop-jar-test-'));
+  try {
+    const targetDir = path.join(tempRoot, 'buyer-api', 'target');
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    const oldJar = path.join(targetDir, 'buyer-api-5.0.1.jar');
+    const newJar = path.join(targetDir, 'buyer-api-5.0.2.jar');
+    fs.writeFileSync(oldJar, 'old');
+    fs.writeFileSync(newJar, 'new');
+    fs.writeFileSync(path.join(targetDir, 'buyer-api-5.0.2.jar.original'), 'orig');
+    fs.writeFileSync(path.join(targetDir, 'buyer-api-5.0.2-sources.jar'), 'src');
+    fs.writeFileSync(path.join(targetDir, 'buyer-api-5.0.2-plain.jar'), 'plain');
+
+    const olderTime = new Date(Date.now() - 10_000);
+    const newerTime = new Date();
+    fs.utimesSync(oldJar, olderTime, olderTime);
+    fs.utimesSync(newJar, newerTime, newerTime);
+
+    assert.equal(resolveBackendJarPath(tempRoot, 'buyer-api'), newJar);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('resolveBackendJarPath throws actionable error when executable jar is missing', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lilishop-jar-empty-'));
+  try {
+    assert.throws(() => resolveBackendJarPath(tempRoot, 'im-api'), /未找到后端打包目录/);
+    const targetDir = path.join(tempRoot, 'im-api', 'target');
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.writeFileSync(path.join(targetDir, 'im-api-5.0.2-sources.jar'), 'src');
+    assert.throws(() => resolveBackendJarPath(tempRoot, 'im-api'), /未找到可执行 JAR/);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
 });

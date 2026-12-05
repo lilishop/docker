@@ -14,6 +14,7 @@ import {
   renderImEnv,
   renderPcConfig,
   renderUniappEnv,
+  resolveBackendJarPath,
   waitForPort,
 } from './dev-env-lib.mjs';
 
@@ -41,7 +42,7 @@ const services = [
     command: 'java',
     args: (config) => [
       '-jar',
-      path.join(backendDir, 'buyer-api', 'target', 'buyer-api-4.3.jar'),
+      resolveBackendJarPath(backendDir, 'buyer-api'),
       '--spring.profiles.active=dev',
       `--spring.config.additional-location=${pathToFileURL(backendOverridePath).href}`,
       `--server.port=${parseUrlPort(config.buyerApiUrl)}`,
@@ -55,7 +56,7 @@ const services = [
     command: 'java',
     args: (config) => [
       '-jar',
-      path.join(backendDir, 'manager-api', 'target', 'manager-api-4.3.jar'),
+      resolveBackendJarPath(backendDir, 'manager-api'),
       '--spring.profiles.active=dev',
       `--spring.config.additional-location=${pathToFileURL(backendOverridePath).href}`,
       `--server.port=${parseUrlPort(config.managerApiUrl)}`,
@@ -69,7 +70,7 @@ const services = [
     command: 'java',
     args: (config) => [
       '-jar',
-      path.join(backendDir, 'im-api', 'target', 'im-api-4.3.jar'),
+      resolveBackendJarPath(backendDir, 'im-api'),
       '--spring.profiles.active=dev',
       `--spring.config.additional-location=${pathToFileURL(backendOverridePath).href}`,
       `--server.port=${parseUrlPort(config.imApiUrl)}`,

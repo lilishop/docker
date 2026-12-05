@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import net from 'node:net';
+import path from 'node:path';
 
 export function normalizeBaseUrl(value) {
   return String(value || '').trim().replace(/\/+$/, '');
@@ -102,6 +104,44 @@ export function renderBackendOverride() {
 export function parseUrlPort(urlValue) {
   const url = new URL(urlValue);
   return Number(url.port || (url.protocol === 'https:' ? 443 : 80));
+}
+
+/**
+ * 动态定位后端模块 target 目录下的可执行 Spring Boot JAR（兼容任意版本号并跳过 original/sources/javadoc/plain 包）。
+ *
+ * @param {string} backendDir 后端工程根目录
+ * @param {string} moduleName 模块名（如 buyer-api、manager-api、im-api）
+ * @returns {string} 可执行 JAR 绝对路径
+ */
+export function resolveBackendJarPath(backendDir, moduleName) {
+  const targetDir = path.join(backendDir, moduleName, 'target');
+  if (!fs.existsSync(targetDir)) {
+    throw new Error(`未找到后端打包目录：${targetDir}，请先构建 ${moduleName}`);
+  }
+
+  const excludedSuffixes = ['-sources.jar', '-javadoc.jar', '-tests.jar', '-plain.jar'];
+  const candidates = fs.readdirSync(targetDir)
+    .filter((name) => {
+      if (!name.endsWith('.jar')) {
+        return false;
+      }
+      if (excludedSuffixes.some((suffix) => name.endsWith(suffix))) {
+        return false;
+      }
+      return name === `${moduleName}.jar` || name.startsWith(`${moduleName}-`);
+    })
+    .map((name) => {
+      const fullPath = path.join(targetDir, name);
+      const stat = fs.statSync(fullPath);
+      return { name, fullPath, mtimeMs: stat.mtimeMs, isFile: stat.isFile() };
+    })
+    .filter((entry) => entry.isFile)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs || b.name.localeCompare(a.name));
+
+  if (candidates.length === 0) {
+    throw new Error(`在 ${targetDir} 中未找到可执行 JAR（期望匹配 ${moduleName}-*.jar）`);
+  }
+  return candidates[0].fullPath;
 }
 
 export function waitForPort(port, host = '127.0.0.1', timeoutMs = 120000) {
