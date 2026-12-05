@@ -89,8 +89,19 @@
 ## 4. 快速开始与使用指南
 
 ### 4.1 环境准备
-- 安装 **Docker 20.10+** 及 **Docker Compose v2+**。
-- 若使用本地全环境源码联调脚本，需安装 **Node.js 18+**。
+
+- **方式一（仅使用 Docker Compose 启动中间件）**：
+  - **Docker 20.10+** 及 **Docker Compose v2+**（命令为 `docker compose`，不建议使用已废弃的 `docker-compose` v1）。
+- **方式二（本地全环境源码一键联调 `start-dev`）**：除上述 Docker 环境外，还需准备：
+  - **JDK 21**：后端 `lilishop` 基于 Spring Boot 4 / Java 21，需确保 `JAVA_HOME` 与 `PATH` 指向 JDK 21。
+  - **Apache Maven 3.8+**（推荐 **3.9+**）：用于编译打包后端多模块 JAR，且 `mvn -v` 绑定的 Java 须为 21（若已自行提前打包，可传 `--skip-build` 跳过）。
+  - **Node.js 18+**（推荐 20/22 LTS）与 **pnpm 9+**（推荐 `pnpm@9.11.0`，因 `lilishop-ui` 使用 pnpm Workspaces 共享 `@lilishop/shared`）。
+- 首次启动前建议先执行一次前置体检脚本，集中核对工具链版本、仓库目录与端口状态：
+  ```bash
+  node docker/scripts/dev-env.mjs check
+  # 若使用外部 MySQL/Redis（无需本机 Docker），可加 --skip-docker：
+  node docker/scripts/dev-env.mjs check --skip-docker
+  ```
 
 ---
 
@@ -132,6 +143,9 @@ docker compose up -d
 
 #### 常用联调控制命令
 ```bash
+# 启动前执行前置环境体检（校验 JDK 21 / Maven / Node / pnpm / Docker 版本、仓库与端口）
+node docker/scripts/dev-env.mjs check
+
 # 查看当前所有开发进程状态
 node docker/scripts/dev-env.mjs status
 
@@ -140,6 +154,9 @@ node docker/scripts/dev-env.mjs stop
 
 # 重新配置并启动服务
 node docker/scripts/dev-env.mjs start --reconfigure
+
+# 使用外部中间件或已提前打包 JAR 时按需跳过对应阶段
+node docker/scripts/dev-env.mjs start --skip-docker --skip-build
 
 # 显式跳过或强制拉起可选服务 uniapp-h5
 node docker/scripts/dev-env.mjs start --skip-uniapp

@@ -88,8 +88,19 @@ This repository (`docker`) is the **Container Orchestration, Middleware Configur
 ## 4. Quick Start & Deployment Guide
 
 ### 4.1 Prerequisites
-- **Docker 20.10+** and **Docker Compose v2+**.
-- **Node.js 18+** if running the local source code joint-debugging tool.
+
+- **Option 1 (Middleware-only via Docker Compose)**:
+  - **Docker 20.10+** and **Docker Compose v2+** (`docker compose` plugin; legacy `docker-compose` v1 is not recommended).
+- **Option 2 (Local Multi-Repo Source Joint-Debugging via `start-dev`)**: In addition to Docker above, install:
+  - **JDK 21**: Backend (`lilishop`) runs on Spring Boot 4 / Java 21; make sure both `JAVA_HOME` and `PATH` point to JDK 21.
+  - **Apache Maven 3.8+** (**3.9+** recommended): Required to build backend JARs with Java 21 (`mvn -v` must report Java 21; pass `--skip-build` if JARs are pre-built).
+  - **Node.js 18+** (20/22 LTS recommended) and **pnpm 9+** (`pnpm@9.11.0` recommended, required by `lilishop-ui` pnpm Workspaces and `@lilishop/shared`).
+- Run the built-in preflight check before your first launch to verify toolchain versions, repo paths, and ports in one shot:
+  ```bash
+  node docker/scripts/dev-env.mjs check
+  # Using external MySQL/Redis without local Docker:
+  node docker/scripts/dev-env.mjs check --skip-docker
+  ```
 
 ---
 
@@ -131,6 +142,9 @@ When developing across `lilishop`, `lilishop-ui`, and `lilishop-uniapp` reposito
 
 #### Useful CLI Commands
 ```bash
+# Run preflight environment check (JDK 21 / Maven / Node / pnpm / Docker versions, repos & ports)
+node docker/scripts/dev-env.mjs check
+
 # Check status of running dev processes
 node docker/scripts/dev-env.mjs status
 
@@ -139,6 +153,9 @@ node docker/scripts/dev-env.mjs stop
 
 # Reconfigure and restart
 node docker/scripts/dev-env.mjs start --reconfigure
+
+# Skip Docker middleware or Maven build when using external services / pre-built JARs
+node docker/scripts/dev-env.mjs start --skip-docker --skip-build
 
 # Explicitly skip or require the optional uniapp-h5 service
 node docker/scripts/dev-env.mjs start --skip-uniapp
