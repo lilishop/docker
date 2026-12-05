@@ -15,6 +15,7 @@ import {
   renderPcConfig,
   renderUniappEnv,
   resolveBackendJarPath,
+  resolveUniappServiceDecision,
   waitForPort,
 } from './dev-env-lib.mjs';
 
@@ -34,7 +35,7 @@ const args = process.argv.slice(2);
 const command = args.find((arg) => !arg.startsWith('--')) || 'start';
 const flags = new Set(args.filter((arg) => arg.startsWith('--')));
 
-const services = [
+const coreServices = [
   {
     name: 'buyer-api',
     cwd: backendDir,
@@ -109,21 +110,45 @@ const services = [
     args: (config) => packageRunnerArgs('dev', webServeArgs(parseUrlPort(config.imWebUrl))),
     port: (config) => parseUrlPort(config.imWebUrl),
   },
-  {
-    name: 'uniapp-h5',
-    cwd: uniappDir,
-    install: true,
-    command: () => localBinCommand(uniappDir, 'vue-cli-service'),
-    args: (config) => ['uni-serve', ...webServeArgs(parseUrlPort(config.uniappH5Url), false)],
-    env: () => ({
-      NODE_ENV: 'development',
-      UNI_INPUT_DIR: '.',
-      UNI_OUTPUT_DIR: 'unpackage/dist/dev/h5',
-      UNI_PLATFORM: 'h5',
-    }),
-    port: (config) => parseUrlPort(config.uniappH5Url),
-  },
 ];
+
+/**
+ * 组装本次实际启动的服务清单，将 uniapp-h5 作为可选的纯 CLI Vite 服务按探测结果或显式参数决定是否启用。
+ *
+ * @param {ReturnType<typeof buildRuntimeConfig>} config 本地运行时配置
+ * @returns {{ activeServices: typeof coreServices, uniappDecision: ReturnType<typeof resolveUniappServiceDecision> }}
+ */
+function resolveActiveServices(config) {
+  const uniappPort = parseUrlPort(config.uniappH5Url);
+  const uniappDecision = resolveUniappServiceDecision({
+    uniappDir,
+    port: uniappPort,
+    withUniapp: flags.has('--with-uniapp'),
+    skipUniapp: flags.has('--skip-uniapp'),
+    isWindows: isWindows(),
+  });
+
+  if (!uniappDecision.enabled || !uniappDecision.launch) {
+    return { activeServices: coreServices, uniappDecision };
+  }
+
+  const { launch } = uniappDecision;
+  return {
+    activeServices: [
+      ...coreServices,
+      {
+        name: 'uniapp-h5',
+        cwd: uniappDir,
+        install: Boolean(launch.install),
+        command: launch.command,
+        args: () => launch.args,
+        env: () => launch.env || {},
+        port: () => uniappPort,
+      },
+    ],
+    uniappDecision,
+  };
+}
 
 async function main() {
   ensureRuntimeDirs();
@@ -155,10 +180,15 @@ async function main() {
 
   const config = await loadOrPromptConfig(flags.has('--reconfigure'));
   await writeLocalConfig(config);
+  const { activeServices, uniappDecision } = resolveActiveServices(config);
+
+  if (!uniappDecision.enabled) {
+    console.log(`[uniapp-h5] 已作为可选服务跳过：${uniappDecision.reason}`);
+  }
 
   if (flags.has('--dry-run')) {
     console.log('dry-run：已生成本地配置，未启动 Docker、中间件或业务进程。');
-    printUrls(config);
+    printUrls(config, uniappDecision);
     return;
   }
 
@@ -168,7 +198,7 @@ async function main() {
   }
 
   if (!flags.has('--skip-install')) {
-    installDependencies();
+    installDependencies(activeServices);
   }
 
   if (!flags.has('--skip-build')) {
@@ -176,9 +206,9 @@ async function main() {
   }
 
   await stopServices({ quiet: true });
-  startServices(config);
-  await waitForServices(config);
-  printUrls(config);
+  startServices(config, activeServices);
+  await waitForServices(config, activeServices);
+  printUrls(config, uniappDecision);
 }
 
 function ensureRuntimeDirs() {
@@ -194,7 +224,6 @@ function assertWorkspace() {
     path.join(backendDir, 'manager-api', 'pom.xml'),
     path.join(backendDir, 'im-api', 'pom.xml'),
     uiDir,
-    uniappDir,
   ];
 
   for (const currentPath of requiredPaths) {
@@ -228,17 +257,21 @@ async function loadOrPromptConfig(forcePrompt = false) {
   try {
     const host = await ask(rl, '本机对外访问 IP/域名', '127.0.0.1');
     const defaults = buildRuntimeConfig({ host });
+    const buyerApiUrl = await ask(rl, '买家端 API 地址', defaults.buyerApiUrl);
+    const managerApiUrl = await ask(rl, '管理端/商家端 API 地址', defaults.managerApiUrl);
+    const imApiUrl = await ask(rl, 'IM API 地址', defaults.imApiUrl);
+    const defaultImWsUrl = buildRuntimeConfig({ host, imApiUrl }).imWsUrl;
     const answers = {
       host,
-      buyerApiUrl: await ask(rl, '买家端 API 地址', defaults.buyerApiUrl),
-      managerApiUrl: await ask(rl, '管理端/商家端 API 地址', defaults.managerApiUrl),
-      imApiUrl: await ask(rl, 'IM API 地址', defaults.imApiUrl),
+      buyerApiUrl,
+      managerApiUrl,
+      imApiUrl,
       buyerPcUrl: await ask(rl, '买家 PC 地址', defaults.buyerPcUrl),
       uniappH5Url: await ask(rl, 'uniapp H5 地址', defaults.uniappH5Url),
       sellerUrl: await ask(rl, '商家端地址', defaults.sellerUrl),
       managerUrl: await ask(rl, '运营端地址', defaults.managerUrl),
       imWebUrl: await ask(rl, 'IM Web 地址', defaults.imWebUrl),
-      imWsUrl: await ask(rl, 'IM WebSocket 地址', defaults.imWsUrl),
+      imWsUrl: await ask(rl, 'IM WebSocket 地址', defaultImWsUrl),
     };
     const config = buildRuntimeConfig(answers);
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
@@ -268,7 +301,9 @@ async function writeLocalConfig(config) {
     renderPcConfig({ ...config, prefix: '/manager' }),
   );
   fs.writeFileSync(path.join(uiDir, 'im', '.env.development.local'), renderImEnv(config));
-  fs.writeFileSync(path.join(uniappDir, '.env.development.local'), renderUniappEnv(config));
+  if (fs.existsSync(uniappDir)) {
+    fs.writeFileSync(path.join(uniappDir, '.env.development.local'), renderUniappEnv(config));
+  }
 }
 
 function waitForMiddleware() {
@@ -278,8 +313,8 @@ function waitForMiddleware() {
   ]);
 }
 
-function installDependencies() {
-  for (const service of services.filter((item) => item.install)) {
+function installDependencies(activeServices) {
+  for (const service of activeServices.filter((item) => item.install)) {
     if (fs.existsSync(path.join(service.cwd, 'node_modules'))) {
       continue;
     }
@@ -291,9 +326,9 @@ function buildBackend() {
   runChecked('mvn', ['clean', 'package', '-DskipTests'], backendDir);
 }
 
-function startServices(config) {
+function startServices(config, activeServices) {
   const pids = {};
-  for (const service of services) {
+  for (const service of activeServices) {
     const commandName = typeof service.command === 'function' ? service.command(config) : service.command;
     const logPath = path.join(logsDir, `${service.name}.log`);
     const logFd = fs.openSync(logPath, 'a');
@@ -311,8 +346,8 @@ function startServices(config) {
   fs.writeFileSync(pidPath, JSON.stringify(pids, null, 2));
 }
 
-async function waitForServices(config) {
-  for (const service of services) {
+async function waitForServices(config, activeServices) {
+  for (const service of activeServices) {
     const port = service.port(config);
     process.stdout.write(`等待 ${service.name} ${port} ... `);
     await waitForPort(port);
@@ -378,13 +413,17 @@ function printStatus() {
   }
 }
 
-function printUrls(config) {
+function printUrls(config, uniappDecision = null) {
   console.log('\n本地访问地址：');
   console.log(`- 买家 API (buyer-api): ${config.buyerApiUrl}`);
   console.log(`- 管理端 API (manager-api): ${config.managerApiUrl}`);
   console.log(`- IM API (im-api): ${config.imApiUrl}`);
   console.log(`- 买家 PC: ${config.buyerPcUrl}`);
-  console.log(`- uniapp H5: ${config.uniappH5Url}`);
+  if (uniappDecision && !uniappDecision.enabled) {
+    console.log(`- uniapp H5: ${config.uniappH5Url}（可选服务，本次未自动启动）`);
+  } else {
+    console.log(`- uniapp H5: ${config.uniappH5Url}`);
+  }
   console.log(`- 商家端: ${config.sellerUrl}`);
   console.log(`- 运营端: ${config.managerUrl}`);
   console.log(`- IM Web: ${config.imWebUrl}`);
@@ -430,11 +469,6 @@ function packageManagerCommand() {
 
 function packageManagerInstallArgs() {
   return ['install'];
-}
-
-function localBinCommand(cwd, commandName) {
-  const extension = isWindows() ? '.cmd' : '';
-  return path.join(cwd, 'node_modules', '.bin', `${commandName}${extension}`);
 }
 
 function isWindows() {

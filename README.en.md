@@ -124,7 +124,7 @@ When developing across `lilishop`, `lilishop-ui`, and `lilishop-uniapp` reposito
 | Service | Access URL | Source Directory |
 | :--- | :--- | :--- |
 | **PC Buyer Mall** | `http://127.0.0.1:10000` | `lilishop-ui/buyer` |
-| **Mobile H5** | `http://127.0.0.1:10001` | `lilishop-uniapp` (H5 runtime) |
+| **Mobile H5 (Optional)** | `http://127.0.0.1:10001` | `lilishop-uniapp` (auto-enabled when `dev:h5` / `uni` CLI / `UNI_HBUILDERX_PLUGINS` is detected; skipped otherwise) |
 | **Seller Panel** | `http://127.0.0.1:10002` | `lilishop-ui/seller` |
 | **Platform Admin** | `http://127.0.0.1:10003` | `lilishop-ui/manager` |
 | **IM Web** | `http://127.0.0.1:8000` | `lilishop-ui/im` |
@@ -139,6 +139,10 @@ node docker/scripts/dev-env.mjs stop
 
 # Reconfigure and restart
 node docker/scripts/dev-env.mjs start --reconfigure
+
+# Explicitly skip or require the optional uniapp-h5 service
+node docker/scripts/dev-env.mjs start --skip-uniapp
+node docker/scripts/dev-env.mjs start --with-uniapp
 ```
 
 ---

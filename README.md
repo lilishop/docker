@@ -125,7 +125,7 @@ docker compose up -d
 | 服务模块 | 访问端口 | 对应仓库 / 职责 |
 | :--- | :--- | :--- |
 | **买家 PC 端** | `http://127.0.0.1:10000` | `lilishop-ui/buyer` |
-| **移动端 H5** | `http://127.0.0.1:10001` | `lilishop-uniapp` (H5 运行态) |
+| **移动端 H5（可选）** | `http://127.0.0.1:10001` | `lilishop-uniapp`（检测到 `dev:h5` / `uni` CLI / `UNI_HBUILDERX_PLUGINS` 时自动启用，否则跳过） |
 | **商家店铺管理端** | `http://127.0.0.1:10002` | `lilishop-ui/seller` |
 | **平台运营管理端** | `http://127.0.0.1:10003` | `lilishop-ui/manager` |
 | **IM 客服端** | `http://127.0.0.1:8000` | `lilishop-ui/im` |
@@ -140,6 +140,10 @@ node docker/scripts/dev-env.mjs stop
 
 # 重新配置并启动服务
 node docker/scripts/dev-env.mjs start --reconfigure
+
+# 显式跳过或强制拉起可选服务 uniapp-h5
+node docker/scripts/dev-env.mjs start --skip-uniapp
+node docker/scripts/dev-env.mjs start --with-uniapp
 ```
 
 ---
