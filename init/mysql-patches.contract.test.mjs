@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
+const mysqlInitDirUrl = new URL('./mysql/', import.meta.url);
+const patchesDirUrl = new URL('./mysql/patches/', import.meta.url);
+const archiveDirUrl = new URL('./mysql/archive/', import.meta.url);
+const cleanupScriptUrl = new URL('../scripts/cleanup_demo_data.sql', import.meta.url);
+
 const patchRunner = readFileSync(new URL('./mysql/999_apply_patches.sh', import.meta.url), 'utf8');
-const goodsSchedulePatchUrl = new URL('./mysql/patches/2026-06-10-goods-schedule-fields.sql', import.meta.url);
-const bootstrapPatchUrl = new URL('./mysql/patches/2026-06-17-bootstrap-schema-and-local-upload.sql', import.meta.url);
-const afterSaleRefundPatchUrl = new URL('./mysql/patches/2026-06-17-after-sale-refund-schema.sql', import.meta.url);
-const goodsSearchParamPatchUrl = new URL('./mysql/patches/2026-09-03-goods-search-param.sql', import.meta.url);
-const walletLogAlignPatchUrl = new URL('./mysql/patches/2026-09-07-distribution-wallet-log-align.sql', import.meta.url);
-const gradeHistoryRatePatchUrl = new URL('./mysql/patches/2026-09-07-distribution-grade-history-rate.sql', import.meta.url);
-const orderItemSnUniquePatchUrl = new URL('./mysql/patches/2026-09-07-distribution-order-item-sn-unique.sql', import.meta.url);
-const gradeHistoryFlattenPatchUrl = new URL('./mysql/patches/2026-09-09-distribution-grade-history-flatten.sql', import.meta.url);
+const goodsSchedulePatchUrl = new URL('./mysql/archive/2026-06-10-goods-schedule-fields.sql', import.meta.url);
+const bootstrapPatchUrl = new URL('./mysql/archive/2026-06-17-bootstrap-schema-and-local-upload.sql', import.meta.url);
+const afterSaleRefundPatchUrl = new URL('./mysql/archive/2026-06-17-after-sale-refund-schema.sql', import.meta.url);
+const goodsSearchParamPatchUrl = new URL('./mysql/archive/2026-09-03-goods-search-param.sql', import.meta.url);
+const walletLogAlignPatchUrl = new URL('./mysql/archive/2026-09-07-distribution-wallet-log-align.sql', import.meta.url);
+const gradeHistoryRatePatchUrl = new URL('./mysql/archive/2026-09-07-distribution-grade-history-rate.sql', import.meta.url);
+const orderItemSnUniquePatchUrl = new URL('./mysql/archive/2026-09-07-distribution-order-item-sn-unique.sql', import.meta.url);
+const gradeHistoryFlattenPatchUrl = new URL('./mysql/archive/2026-09-09-distribution-grade-history-flatten.sql', import.meta.url);
+const goodsSpuSnPatchUrl = new URL('./mysql/archive/2026-10-28-li_goods_spu_sn.sql', import.meta.url);
+const webhookPatchUrl = new URL('./mysql/patches/2026-12-05-outbound-webhook.sql', import.meta.url);
 
 function assertNoUnguardedDdlDml(sql, label) {
   const unguarded = sql.split(/\r?\n/).filter((line) =>
@@ -23,12 +30,75 @@ function assertNoUnguardedDdlDml(sql, label) {
   );
 }
 
-test('mysql docker init applies sql files from patches directory', () => {
+test('mysql docker init executes baseline 01_lilishop.sql strictly before 999_apply_patches.sh and keeps cleanup script out of initdb.d', () => {
+  const topLevelExecutable = readdirSync(mysqlInitDirUrl)
+    .filter((name) => name.endsWith('.sql') || name.endsWith('.sh'))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+  assert.deepEqual(topLevelExecutable, ['01_lilishop.sql', '999_apply_patches.sh']);
+  assert.equal(existsSync(new URL('./mysql/cleanup_demo_data.sql', import.meta.url)), false);
+  assert.doesNotMatch(patchRunner, /\r\n/, '999_apply_patches.sh must use LF line endings for Linux MySQL containers');
   assert.match(patchRunner, /patch_dir="\/docker-entrypoint-initdb\.d\/patches"/);
   assert.match(patchRunner, /for patch_sql in "\$patch_dir"\/\*\.sql/);
   assert.match(patchRunner, /docker_process_sql --database="\$database" < "\$patch_sql"/);
-  assert.match(patchRunner, /基表尚不存在/);
-  assert.match(patchRunner, /基表已存在/);
+});
+
+test('all post-baseline patches in patches/ are idempotent, free of hardcoded USE, and include outbound webhook schema', () => {
+  const patchFiles = readdirSync(patchesDirUrl).filter((name) => name.endsWith('.sql')).sort();
+  assert.ok(patchFiles.includes('2026-12-05-outbound-webhook.sql'));
+
+  for (const name of patchFiles) {
+    const content = readFileSync(new URL(name, patchesDirUrl), 'utf8');
+    assert.doesNotMatch(content, /^\s*USE\s+/im, `${name} must not hardcode USE <database>`);
+    const lines = content.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      if (/^\s*ALTER\s+TABLE\b/i.test(lines[i])) {
+        const ctx = lines.slice(Math.max(0, i - 8), i + 1).join('\n');
+        assert.match(ctx, /IF\s+(NOT\s+)?EXISTS|MODIFY\s/i, `${name}:${i + 1} must guard ALTER TABLE`);
+      }
+      if (/^\s*INSERT\s+INTO\b/i.test(lines[i]) && !/INSERT\s+IGNORE/i.test(lines[i])) {
+        let end = i;
+        while (end < lines.length && !lines[end].includes(';')) {
+          end += 1;
+        }
+        const stmt = lines.slice(i, Math.min(lines.length, end + 1)).join('\n');
+        assert.match(
+          stmt,
+          /ON\s+DUPLICATE\s+KEY|NOT\s+EXISTS/i,
+          `${name}:${i + 1} must make INSERT idempotent`,
+        );
+      }
+    }
+  }
+
+  const webhookSql = readFileSync(webhookPatchUrl, 'utf8');
+  assert.match(webhookSql, /CREATE TABLE IF NOT EXISTS `li_webhook_endpoint`/);
+  assert.match(webhookSql, /CREATE TABLE IF NOT EXISTS `li_webhook_delivery`/);
+  assert.match(webhookSql, /WebhookRetryTaskExecute/);
+});
+
+test('all consolidated historical archive patches have no hardcoded USE and harden spu_sn column addition', () => {
+  const archiveFiles = readdirSync(archiveDirUrl).filter((name) => name.endsWith('.sql')).sort();
+  assert.equal(archiveFiles.length, 51, 'archive/ should hold all 51 pre-2026-12-05 incremental SQL patches');
+
+  for (const name of archiveFiles) {
+    const content = readFileSync(new URL(name, archiveDirUrl), 'utf8');
+    assert.doesNotMatch(content, /^\s*USE\s+/im, `archive/${name} must not hardcode USE <database>`);
+  }
+
+  const spuSnSql = readFileSync(goodsSpuSnPatchUrl, 'utf8');
+  assert.match(spuSnSql, /FROM information_schema\.COLUMNS/);
+  assert.match(spuSnSql, /COLUMN_NAME = 'spu_sn'/);
+  assertNoUnguardedDdlDml(spuSnSql, '2026-10-28-li_goods_spu_sn.sql');
+});
+
+test('manual cleanup_demo_data.sql lives under scripts/, omits retired xxl_job tables, and guards TRUNCATE by table existence', () => {
+  assert.equal(existsSync(cleanupScriptUrl), true);
+  const cleanupSql = readFileSync(cleanupScriptUrl, 'utf8');
+  assert.doesNotMatch(cleanupSql, /xxl_job_/i);
+  assert.match(cleanupSql, /FROM information_schema\.TABLES/);
+  assert.match(cleanupSql, /sp_lilishop_truncate_if_exists/);
+  assert.doesNotMatch(cleanupSql, /^\s*TRUNCATE\s+TABLE\b/im);
 });
 
 test('mysql goods schedule patch alters li_goods only when the table exists and the column does not', () => {

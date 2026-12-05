@@ -147,14 +147,29 @@ node docker/scripts/dev-env.mjs start --with-uniapp
 
 ---
 
-### 4.4 Database Initialization & Safe Patches
+### 4.4 Database Initialization & Single-Source SQL Patches
 
-- **Baseline Schema**: `docker/init/mysql/lilishop.sql` holds the full DDL and initial baseline seed data.
-- **Incremental Patches**: `docker/init/mysql/patches/` contains incremental schema updates across releases.
-- **Idempotence & Safety**:
-  - Mounted automatically to `/docker-entrypoint-initdb.d` in Compose mode;
-  - `999_apply_patches.sh` executes patches sequentially during database bootstrapping;
-  - Every patch follows idempotent guidelines (`CREATE TABLE IF NOT EXISTS` or existence checks) to ensure smooth operations on both blank and active databases.
+All baseline and incremental SQL scripts are centrally maintained in this `docker` repository (`lilishop` backend stays pure Java without duplicate SQL files):
+
+- **Baseline Schema**: `docker/init/mysql/01_lilishop.sql` holds the full DDL and sanitized baseline seed data as of `2026-12-05` (`OSS_SETTING=LOCAL`, zero embedded cloud/WeChat secrets).
+- **Post-Baseline Patches**: `docker/init/mysql/patches/` contains strictly idempotent patches added after `01_lilishop.sql` (e.g. `2026-12-05-outbound-webhook.sql`).
+- **Historical Upgrade Archive**: `docker/init/mysql/archive/` holds 51 historical SQL scripts (`2026-06-10`–`2026-12-03`) for upgrading legacy databases created before `2026-12-05`; fresh installs skip it automatically.
+- **Deterministic Bootstrapping**:
+  - Compose mounts `./init/mysql` to `/docker-entrypoint-initdb.d`;
+  - MySQL entrypoint executes `01_lilishop.sql` strictly before `999_apply_patches.sh`, which then applies `patches/*.sql` sequentially;
+  - The manual demo-data cleanup script lives under `docker/scripts/cleanup_demo_data.sql` so it never runs during fresh container bootstrapping.
+- **Upgrading Existing Databases**:
+
+```bash
+# Preview post-baseline patches
+node scripts/apply-sql-patches.mjs --dry-run
+
+# Apply patches to a running MySQL container
+MYSQL_ROOT_PASSWORD=lilishop node scripts/apply-sql-patches.mjs --container mysql -d lilishop
+
+# Upgrade a pre-2026-12-05 database from a specific date
+node scripts/apply-sql-patches.mjs --include-archive --since 2026-11-20 --dry-run
+```
 
 ---
 
@@ -164,14 +179,17 @@ node docker/scripts/dev-env.mjs start --with-uniapp
 docker
 ├── config/                   # Middleware configuration templates
 │   └── my.cnf                # MySQL configuration (utf8mb4, timezone, connections)
-├── init/                     # Database initial scripts and patches
+├── init/                     # Single-source database init & upgrade SQL
 │   └── mysql/
-│       ├── lilishop.sql      # Full database baseline schema and seed data
-│       ├── 999_apply_patches.sh # Automatic patch runner script
-│       └── patches/          # Incremental version patches
-├── scripts/                  # Development environment management scripts
+│       ├── 01_lilishop.sql   # Full baseline schema & sanitized seed data (runs first)
+│       ├── 999_apply_patches.sh # Post-baseline patch runner (runs after baseline)
+│       ├── patches/          # Idempotent post-baseline patches (auto-applied)
+│       └── archive/          # Historical 2026-06-10..2026-12-03 archive (legacy upgrades)
+├── scripts/                  # Dev environment & DB maintenance scripts
 │   ├── dev-env.mjs           # Multi-repo dev process manager
-│   └── dev-env-lib.mjs       # Dev utility functions and port checks
+│   ├── dev-env-lib.mjs       # Dev utility functions and port checks
+│   ├── apply-sql-patches.mjs # Incremental SQL patch runner for existing DBs
+│   └── cleanup_demo_data.sql # Manual demo-data cleanup script
 ├── docker-compose.yml        # Standard middleware Compose file
 ├── docker-compose-lili-source.yml # Source build compose orchestration
 ├── docker-compose-minio.yml  # MinIO object storage compose file

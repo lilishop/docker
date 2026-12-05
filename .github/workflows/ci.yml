@@ -1,0 +1,71 @@
+# Lilishop Docker 仓库自动化校验工作流：
+# 1) 执行 SQL 与联调脚本契约/单元测试；
+# 2) 拉起真实 mysql:8.0.30 容器验证全新自动建库、补丁幂等重放与演示数据清理脚本零报错。
+# @author Bulbasaur
+# @since 2026-12-06
+name: Docker & SQL CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  contract-tests:
+    name: Contract & Script Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bcrypt for password hash contract test
+        run: pip install bcrypt
+      - name: Run Node contract and script tests
+        run: |
+          node --test init/*.test.mjs scripts/*.test.mjs
+
+  mysql-bootstrap-verify:
+    name: Real MySQL 8.0 Bootstrap & Idempotency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start fresh MySQL 8.0.30 container with init/mysql
+        run: |
+          docker run -d --name lilishop-ci-mysql \
+            -e MYSQL_ROOT_PASSWORD=lilishop \
+            -e MYSQL_DATABASE=lilishop \
+            -e TZ=Asia/Shanghai \
+            -v "$PWD/config/my.cnf:/etc/mysql/conf.d/my.cnf:ro" \
+            -v "$PWD/init/mysql:/docker-entrypoint-initdb.d:ro" \
+            mysql:8.0.30
+      - name: Wait for MySQL initialization and verify baseline + patches
+        run: |
+          for i in $(seq 1 90); do
+            if docker exec -e MYSQL_PWD=lilishop lilishop-ci-mysql mysql -uroot -D lilishop -e "SELECT 1 FROM li_webhook_endpoint LIMIT 0;" >/dev/null 2>&1; then
+              echo "MySQL bootstrap succeeded on attempt $i"
+              break
+            fi
+            if ! docker ps -q -f name=lilishop-ci-mysql | grep -q .; then
+              echo "MySQL container exited unexpectedly:"
+              docker logs lilishop-ci-mysql
+              exit 1
+            fi
+            sleep 2
+          done
+          docker exec -e MYSQL_PWD=lilishop lilishop-ci-mysql mysql -uroot -D lilishop -e "SELECT COUNT(*) AS table_count FROM information_schema.TABLES WHERE TABLE_SCHEMA='lilishop';"
+      - name: Verify post-baseline patches are idempotent on re-run
+        run: |
+          MYSQL_ROOT_PASSWORD=lilishop node scripts/apply-sql-patches.mjs --container lilishop-ci-mysql -d lilishop
+      - name: Verify manual cleanup_demo_data.sql executes without errors
+        run: |
+          docker exec -i -e MYSQL_PWD=lilishop lilishop-ci-mysql mysql --default-character-set=utf8mb4 -uroot lilishop < scripts/cleanup_demo_data.sql
+      - name: Stop and remove CI container
+        if: always()
+        run: docker rm -f lilishop-ci-mysql || true

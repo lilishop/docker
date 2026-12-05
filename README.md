@@ -148,15 +148,29 @@ node docker/scripts/dev-env.mjs start --with-uniapp
 
 ---
 
-### 4.4 数据库初始化与安全补丁机制
+### 4.4 数据库初始化、单源 SQL 与增量升级机制
 
-- **基线 SQL 脚本**：`docker/init/mysql/lilishop.sql` 为系统基础库表结构与初始种子数据。
-- **增量补丁目录**：`docker/init/mysql/patches/` 包含历次版本迭代的表结构升级补丁。
-- **安全幂等规则**：
-  - 在 Docker Compose 模式下，`./init/mysql` 映射至容器的 `/docker-entrypoint-initdb.d`；
-  - 官方 MySQL entrypoint 按照文件名顺序执行 SQL，`999_apply_patches.sh` 配合增量补丁统一应用；
-  - 每个补丁均遵循幂等设计原则（如 `CREATE TABLE IF NOT EXISTS`、判断列不存在后再执行 `ALTER TABLE`），保证在空库初始化或已有数据库增量升级时均安全稳定；
-  - 对于已经初始化并运行中的现有数据库，新版本升级时直接执行对应版本补丁 SQL 即可。
+所有建库与版本升级 SQL 统一收口维护在本仓库（`lilishop` 后端仓库保持纯 Java 工程，不再重复维护 SQL）：
+
+- **基线 SQL 脚本**：`docker/init/mysql/01_lilishop.sql` 为截至 `2026-12-05` 的完整基线表结构与脱敏种子数据（默认本地存储 `LOCAL`，不含云存储/微信密钥）。
+- **基线后增量补丁**：`docker/init/mysql/patches/` 存放 `01_lilishop.sql` 之后的幂等增量补丁（如 `2026-12-05-outbound-webhook.sql`）。
+- **历史升级归档**：`docker/init/mysql/archive/` 归档 `2026-06-10`～`2026-12-03` 的 51 份历史增量 SQL，仅用于早于 `2026-12-05` 的存量老库升级；全新安装无需执行。
+- **自动初始化顺序**：
+  - Docker Compose 将 `./init/mysql` 映射至 MySQL 容器的 `/docker-entrypoint-initdb.d`；
+  - 容器首次启动严格按字典序先执行 `01_lilishop.sql`，再执行 `999_apply_patches.sh` 自动应用 `patches/*.sql`；
+  - 演示数据清理脚本已独立放在 `docker/scripts/cleanup_demo_data.sql`，不会在首次建库时误触发。
+- **老库一键升级**：
+
+```bash
+# 预览待执行的基线后增量补丁
+node scripts/apply-sql-patches.mjs --dry-run
+
+# 对运行中的 mysql 容器按顺序应用补丁（通过环境变量传密）
+MYSQL_ROOT_PASSWORD=lilishop node scripts/apply-sql-patches.mjs --container mysql -d lilishop
+
+# 若需升级更早期的老库，可带上 --include-archive 与 --since 日期过滤
+node scripts/apply-sql-patches.mjs --include-archive --since 2026-11-20 --dry-run
+```
 
 ---
 
@@ -166,14 +180,17 @@ node docker/scripts/dev-env.mjs start --with-uniapp
 docker
 ├── config/                   # 【中间件配置文件】
 │   └── my.cnf                # MySQL 核心配置（utf8mb4、时区、连接池调优）
-├── init/                     # 【数据库初始化与补丁】
+├── init/                     # 【数据库初始化与单源升级 SQL】
 │   └── mysql/
-│       ├── lilishop.sql      # 数据库基线表结构与种子数据
-│       ├── 999_apply_patches.sh # 补丁批量自动应用脚本
-│       └── patches/          # 历次版本增量升级补丁 SQL
-├── scripts/                  # 【本地全端联调控制库】
+│       ├── 01_lilishop.sql   # 数据库基线表结构与脱敏种子数据（自动最先执行）
+│       ├── 999_apply_patches.sh # 基线后补丁自动应用脚本（紧随基线执行）
+│       ├── patches/          # 基线之后的幂等增量补丁 SQL（自动应用）
+│       └── archive/          # 2026-06-10～2026-12-03 历史增量归档（仅老库手动升级）
+├── scripts/                  # 【本地联调与数据库运维脚本】
 │   ├── dev-env.mjs           # 多端本地启动与进程管理入口
-│   └── dev-env-lib.mjs       # 环境配置检测、网络连通性与端口工具库
+│   ├── dev-env-lib.mjs       # 环境配置检测、网络连通性与端口工具库
+│   ├── apply-sql-patches.mjs # 存量数据库一键顺序升级脚本
+│   └── cleanup_demo_data.sql # 演示数据手动清理脚本（保留系统底座）
 ├── docker-compose.yml        # 标准多中间件容器编排配置文件
 ├── docker-compose-lili-source.yml # 源码构建联调编排文件
 ├── docker-compose-minio.yml  # MinIO 对象存储编排文件

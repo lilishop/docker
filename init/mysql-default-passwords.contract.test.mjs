@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const sql = readFileSync(new URL('./mysql/lilishop.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('./mysql/01_lilishop.sql', import.meta.url), 'utf8');
 
 const previousHashes = {
   admin: '$2a$10$sVnczXsvm2V0SBKCx3e96eRr6Ssl69bh56iD3RJNJE3o2LzqEO4qW',

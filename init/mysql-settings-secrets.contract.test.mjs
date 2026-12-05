@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const sql = readFileSync(new URL('./mysql/lilishop.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('./mysql/01_lilishop.sql', import.meta.url), 'utf8');
 
 function extractSettingJson(settingId) {
   const rowPrefix = `INSERT INTO \`li_setting\` VALUES ('${settingId}',`;
