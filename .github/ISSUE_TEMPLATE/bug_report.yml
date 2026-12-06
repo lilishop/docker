@@ -1,0 +1,60 @@
+name: Bug 反馈（Bug Report）
+description: 反馈 Docker Compose 编排、一键联调脚本或数据库初始化/增量补丁 SQL 问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量提供操作系统、Docker 版本及完整报错信息。
+        > ⚠️ 如涉及安全漏洞（默认弱口令、密钥泄露、镜像安全隐患等），**切勿**公开提交 Issue，请查阅 `SECURITY.md` 通过私密渠道上报。
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 涉及组件
+      options:
+        - docker-compose.yml（基础中间件编排）
+        - docker-compose-lili-source.yml（全栈源码编排）
+        - init/mysql（基线 SQL / patches 增量补丁 / apply-sql-patches.mjs）
+        - scripts/dev-env.mjs & start-dev（本地一键联调）
+        - 其他配置（my.cnf / nginx.conf / MinIO）
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 请填写操作系统、Docker / Docker Compose 版本、Node.js 版本及仓库分支/提交哈希
+      placeholder: "例如：Ubuntu 24.04 / Windows 11, Docker 27.x, Compose v2.29, Node 20"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现命令与步骤
+      placeholder: |
+        1. 执行命令 ...
+        2. 出现报错 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 终端输出或容器日志（请先脱敏密码与环境变量）
+      render: text
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已先运行 `node docker/scripts/dev-env.mjs check`（如属联调问题）并核对前置依赖版本
+          required: false
+        - label: 我已脱敏日志中的真实密码、密钥与内网敏感信息
+          required: true

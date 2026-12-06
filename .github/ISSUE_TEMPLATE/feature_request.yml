@@ -1,0 +1,40 @@
+name: 功能建议（Feature Request）
+description: 提出容器化部署、联调工具或数据库升级流程的改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: 建议归属范围
+      options:
+        - Docker Compose / 生产编排
+        - 本地一键联调（dev-env）
+        - 数据库初始化与补丁工具（SQL / apply-sql-patches）
+        - CI 契约测试与文档
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 背景与痛点
+      description: 描述在部署、运维或本地联调过程中遇到的瓶颈
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望方案
+      description: 描述期望新增的编排能力、脚本参数或校验机制
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与共建意愿
+      options:
+        - label: 我愿意在方案达成一致后提交 PR 参与实现
+          required: false

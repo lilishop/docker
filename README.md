@@ -81,8 +81,20 @@
 | 组件 / 服务 | 镜像 / 版本 | 默认端口 | 职责说明 |
 | :--- | :--- | :--- | :--- |
 | **MySQL** | `mysql:8.0.30` | `3306` | 电商核心业务关系型数据库，配置字符集与连接调优 |
-| **Redis** | `redis:7.0.4` | `6379` | 分布式缓存、Session 状态、分布式锁、Redisson 延时任务队列 |
-| **Nginx** | `nginx:alpine` | `80` / `443` | 静态前端资源分发与多端 API 反向代理网关 |
+| **Redis** | `redis:7.0.4` | `6379` | 分布式缓存、Session 状态、分布式锁、Redisson 延时任务与 Stream 消息队列 |
+| **Nginx** | `nginx:1.27-alpine` | `80` / `443` | 静态前端资源分发与多端 API / MinIO 反向代理 |
+
+### 容器部署拓扑
+
+```mermaid
+flowchart LR
+  User["浏览器 / 移动端"] --> BuyerWeb["buyer :10000"] & SellerWeb["seller :10002"] & AdminWeb["manager :10003"] & ImWeb["im :8000"]
+  BuyerWeb & User --> BuyerApi["buyer-api :8888"]
+  SellerWeb & AdminWeb --> ManagerApi["manager-api :8887"]
+  ImWeb & User --> ImApi["im-api :8885"]
+  BuyerApi & ManagerApi & ImApi --> Uploads[("共享卷 lilishop_uploads")]
+  BuyerApi & ManagerApi & ImApi --> MySQL[("MySQL 8.0 :3306")] & Redis[("Redis 7.0 :6379")]
+```
 
 ---
 
@@ -220,10 +232,11 @@ docker
 │   ├── dev-env-lib.mjs       # 环境配置检测、网络连通性与端口工具库
 │   ├── apply-sql-patches.mjs # 存量数据库一键顺序升级脚本
 │   └── cleanup_demo_data.sql # 演示数据手动清理脚本（保留系统底座）
-├── docker-compose.yml        # 标准多中间件容器编排配置文件
-├── docker-compose-lili-source.yml # 源码构建联调编排文件
+├── docker-compose.yml        # 标准核心中间件编排（MySQL 8 + Redis 7 + healthcheck）
+├── docker-compose-lili-source.yml # 全栈源码一键构建编排（中间件 + 3 端后端 + 4 端 Web）
 ├── docker-compose-minio.yml  # MinIO 对象存储编排文件
-├── nginx.conf                # Nginx 生产反向代理网关配置
+├── .env.example              # Compose 环境变量示例模板（密码、端口、数据卷与 PUBLIC_HOST）
+├── nginx.conf                # MinIO 集群反向代理配置
 ├── start-dev.sh / .cmd       # 本地多端联调一键启动入口（Shell / Batch）
 └── stop-dev.sh / .cmd        # 本地多端联调一键停止入口（Shell / Batch）
 ```
@@ -245,7 +258,7 @@ docker
 
 ## 7. 开源与授权
 
-本项目遵循 [Apache-2.0](./LICENSE) 开源协议，版权归 **北京宏业汇成科技有限公司** 所有。允许个人及企业免费用于学习、研究、修改和商业用途（需保留原始版权和许可声明）。
+本项目遵循 [Apache-2.0](./LICENSE) 开源协议（版权声明见 [NOTICE](./NOTICE)），版权归 **北京宏业汇成科技有限公司** 所有。允许个人及企业免费用于学习、研究、修改和商业用途（需保留原始版权和许可声明）。参与贡献与安全漏洞上报请参见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [SECURITY.md](./SECURITY.md)。
 
 ---
 

@@ -80,8 +80,20 @@ This repository (`docker`) is the **Container Orchestration, Middleware Configur
 | Component / Service | Image / Version | Default Port | Description |
 | :--- | :--- | :--- | :--- |
 | **MySQL** | `mysql:8.0.30` | `3306` | Core relational database configured with utf8mb4 and optimized connection pool |
-| **Redis** | `redis:7.0.4` | `6379` | Distributed cache, session storage, distributed locks, Redisson delayed task queue |
-| **Nginx** | `nginx:alpine` | `80` / `443` | Reverse proxy gateway, SSL termination, and static asset delivery |
+| **Redis** | `redis:7.0.4` | `6379` | Distributed cache, session storage, distributed locks, Redisson delayed queues & Redis Streams |
+| **Nginx** | `nginx:1.27-alpine` | `80` / `443` | Static frontend delivery and reverse proxy |
+
+### Container Deployment Topology
+
+```mermaid
+flowchart LR
+  User["Browser / Mobile"] --> BuyerWeb["buyer :10000"] & SellerWeb["seller :10002"] & AdminWeb["manager :10003"] & ImWeb["im :8000"]
+  BuyerWeb & User --> BuyerApi["buyer-api :8888"]
+  SellerWeb & AdminWeb --> ManagerApi["manager-api :8887"]
+  ImWeb & User --> ImApi["im-api :8885"]
+  BuyerApi & ManagerApi & ImApi --> Uploads[("Shared Volume: lilishop_uploads")]
+  BuyerApi & ManagerApi & ImApi --> MySQL[("MySQL 8.0 :3306")] & Redis[("Redis 7.0 :6379")]
+```
 
 ---
 
@@ -219,10 +231,11 @@ docker
 │   ├── dev-env-lib.mjs       # Dev utility functions and port checks
 │   ├── apply-sql-patches.mjs # Incremental SQL patch runner for existing DBs
 │   └── cleanup_demo_data.sql # Manual demo-data cleanup script
-├── docker-compose.yml        # Standard middleware Compose file
-├── docker-compose-lili-source.yml # Source build compose orchestration
+├── docker-compose.yml        # Core middleware Compose file (MySQL 8 + Redis 7 + healthchecks)
+├── docker-compose-lili-source.yml # Full-stack source build Compose file (middleware + 3 APIs + 4 Web apps)
 ├── docker-compose-minio.yml  # MinIO object storage compose file
-├── nginx.conf                # Nginx gateway reverse proxy configuration
+├── .env.example              # Environment variable template (passwords, ports, volumes & PUBLIC_HOST)
+├── nginx.conf                # MinIO cluster reverse proxy configuration
 ├── start-dev.sh / .cmd       # One-click dev start script (Shell / Batch)
 └── stop-dev.sh / .cmd        # One-click dev stop script (Shell / Batch)
 ```
@@ -244,7 +257,7 @@ This repository focuses on **Container Orchestration, Middleware Configuration, 
 
 ## 7. License & Intellectual Property
 
-This project is licensed under the [Apache-2.0 License](./LICENSE), copyright owned by **Beijing Hongye Huicheng Technology Co., Ltd. (北京宏业汇成科技有限公司)**. Free for personal and commercial use, research, and modification, provided the original copyright and license notice are preserved.
+This project is licensed under the [Apache-2.0 License](./LICENSE) (see [NOTICE](./NOTICE)), copyright owned by **Beijing Hongye Huicheng Technology Co., Ltd. (北京宏业汇成科技有限公司)**. Free for personal and commercial use, research, and modification, provided the original copyright and license notice are preserved. See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md) for contribution workflow and private vulnerability reporting.
 
 ---
 
