@@ -45,3 +45,15 @@ test('WECHAT_CONNECT does not embed real WeChat appSecret in seed SQL', () => {
     assert.equal(item.appSecret, '');
   }
 });
+
+test('SECURITY_SETTING baseline uses short manager AccessToken and independent RefreshToken', () => {
+  const security = extractSettingJson('SECURITY_SETTING');
+
+  assert.equal(security.isDemoSite, false);
+  assert.ok(security.managerTokenExpireTime > 0 && security.managerTokenExpireTime <= 1440,
+    `managerTokenExpireTime 不应默认设为超长周期，当前为 ${security.managerTokenExpireTime}`);
+  assert.ok(security.managerRefreshTokenExpireTime >= security.managerTokenExpireTime,
+    'managerRefreshTokenExpireTime 不应短于 managerTokenExpireTime');
+  assert.ok(security.buyerTokenExpireTime > 0 && security.buyerRefreshTokenExpireTime >= security.buyerTokenExpireTime,
+    'buyerRefreshTokenExpireTime 不应短于 buyerTokenExpireTime');
+});
