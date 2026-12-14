@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS `li_webhook_delivery` (
 
 -- 幂等注册 Outbound Webhook 失败退避重试定时任务（每分钟扫描一次，不覆盖已有调度配置）
 INSERT INTO `li_timed_task` (
-    `id`, `task_name`, `group_name`, `description`, `bean_name`, `method_name`, `cron`, `status`, `create_time`, `delete_flag`
+    `id`, `task_name`, `group_name`, `description`, `bean_name`, `method_name`, `cron`, `status`, `create_time`, `update_time`
 )
 SELECT
     'WebhookRetryTaskExecute',
@@ -60,9 +60,9 @@ SELECT
     'webhookRetryTaskExecute',
     'execute',
     '0 * * * * ?',
-    b'1',
+    1,
     NOW(),
-    b'0'
+    NOW()
 WHERE EXISTS (
     SELECT 1 FROM information_schema.TABLES
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'li_timed_task'

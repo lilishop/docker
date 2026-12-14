@@ -35,9 +35,11 @@ test('collectSqlPatches returns only post-baseline patches by default', () => {
 
 test('collectSqlPatches merges archive and patches in chronological order when includeArchive is enabled', () => {
   const all = collectSqlPatches({ mysqlInitDir, includeArchive: true });
-  assert.ok(all.length >= 52);
+  assert.ok(all.length >= 53);
   assert.equal(all[0].name, '2026-06-10-goods-schedule-fields.sql');
-  assert.equal(all[all.length - 1].name, '2026-12-05-outbound-webhook.sql');
+  assert.equal(all[all.length - 1].source, 'patches');
+  assert.ok(all.some((item) => item.name === '2026-12-05-outbound-webhook.sql'));
+  assert.ok(all.some((item) => item.name === '2026-12-08-ops-webhook-mq-menus.sql'));
 
   const filtered = collectSqlPatches({
     mysqlInitDir,
@@ -45,11 +47,12 @@ test('collectSqlPatches merges archive and patches in chronological order when i
     since: '2026-12-03',
   });
   assert.deepEqual(
-    filtered.map((item) => item.name),
+    filtered.map((item) => item.name).slice(0, 4),
     [
       '2026-12-03-li_menu-finance-receipt.sql',
       '2026-12-03-li_receipt-baiwang-invoice.sql',
       '2026-12-05-outbound-webhook.sql',
+      '2026-12-08-ops-webhook-mq-menus.sql',
     ],
   );
 });

@@ -75,6 +75,15 @@ test('all post-baseline patches in patches/ are idempotent, free of hardcoded US
   assert.match(webhookSql, /CREATE TABLE IF NOT EXISTS `li_webhook_endpoint`/);
   assert.match(webhookSql, /CREATE TABLE IF NOT EXISTS `li_webhook_delivery`/);
   assert.match(webhookSql, /WebhookRetryTaskExecute/);
+
+  const opsMenuSql = readFileSync(new URL('./mysql/patches/2026-12-08-ops-webhook-mq-menus.sql', import.meta.url), 'utf8');
+  assert.match(opsMenuSql, /sys\/webhook\/index/);
+  assert.match(opsMenuSql, /sys\/message-queue\/index/);
+  assert.doesNotMatch(
+    opsMenuSql.replace(/^--.*$/gm, ''),
+    /li_role_menu/i,
+    'ops menu patch must not broaden role grants',
+  );
 });
 
 test('all consolidated historical archive patches have no hardcoded USE and harden spu_sn column addition', () => {
