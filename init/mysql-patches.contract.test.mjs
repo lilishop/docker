@@ -271,3 +271,20 @@ test('mysql grade history flatten patch changes and adds columns independently',
   assert.doesNotMatch(gradeHistoryFlattenPatch, /RENAME COLUMN/);
   assertNoUnguardedDdlDml(gradeHistoryFlattenPatch, '2026-09-09-distribution-grade-history-flatten.sql');
 });
+
+test('mysql store commission mode patch idempotently adds store detail config and store flow snapshot columns', () => {
+  const storeCommissionPatchUrl = new URL('./mysql/patches/2026-12-14-store-commission-mode.sql', import.meta.url);
+  assert.equal(existsSync(storeCommissionPatchUrl), true);
+  const sql = readFileSync(storeCommissionPatchUrl, 'utf8');
+
+  assert.doesNotMatch(sql, /^\s*USE\s+/im);
+  assert.match(sql, /TABLE_NAME = 'li_store_detail'/);
+  assert.match(sql, /TABLE_NAME = 'li_store_flow'/);
+  assert.match(sql, /COLUMN_NAME = 'commission_mode'/);
+  assert.match(sql, /COLUMN_NAME = 'commission_rate'/);
+  assert.match(sql, /ALTER TABLE `li_store_detail` ADD COLUMN `commission_mode` VARCHAR\(20\) NOT NULL DEFAULT ''CATEGORY''/);
+  assert.match(sql, /ALTER TABLE `li_store_detail` ADD COLUMN `commission_rate` DECIMAL\(10, 2\) NULL DEFAULT NULL/);
+  assert.match(sql, /ALTER TABLE `li_store_flow` ADD COLUMN `commission_mode` VARCHAR\(20\) NULL DEFAULT NULL/);
+  assert.match(sql, /ALTER TABLE `li_store_flow` ADD COLUMN `commission_rate` DECIMAL\(10, 2\) NULL DEFAULT NULL/);
+  assertNoUnguardedDdlDml(sql, '2026-12-14-store-commission-mode.sql');
+});
