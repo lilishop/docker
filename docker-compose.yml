@@ -9,7 +9,7 @@
 
 services:
   mysql:
-    image: mysql:8.0.30
+    image: mysql:26.10.0.1
     restart: unless-stopped
     container_name: mysql
     volumes:
